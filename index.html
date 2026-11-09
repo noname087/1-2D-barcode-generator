@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Modul Code Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: two-pane workbench. Controls on the left, a sticky "proof" stage on the right that shows the code like a print specimen with module rulers. Stacks to one column on phones, stage first. */
+:root{
+  --bg:#ECEEF2; --panel:#FFFFFF; --sunk:#F5F6F9; --ink:#12151C; --muted:#5A6272; --line:#D8DCE3;
+  --accent:#2F4BF5; --accent-ink:#FFFFFF; --accent-soft:#E4E8FF;
+  --ok:#16824C; --ok-soft:#DDF3E7; --warn:#A86200; --warn-soft:#FBEBD2; --bad:#C2332F; --bad-soft:#FBE1E0;
+  --check-a:#FFFFFF; --check-b:#E3E6EC;
+  --f-display:"Bricolage Grotesque","IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1015; --panel:#171A21; --sunk:#1E222B; --ink:#E8EBF1; --muted:#9AA2B2; --line:#2B303B;
+  --accent:#8196FF; --accent-ink:#0B0E1A; --accent-soft:#232B52;
+  --ok:#4CC98A; --ok-soft:#163327; --warn:#F0AE4A; --warn-soft:#3A2A12; --bad:#FF7B76; --bad-soft:#3D1B1B;
+  --check-a:#22262F; --check-b:#1A1D24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1015; --panel:#171A21; --sunk:#1E222B; --ink:#E8EBF1; --muted:#9AA2B2; --line:#2B303B;
+  --accent:#8196FF; --accent-ink:#0B0E1A; --accent-soft:#232B52;
+  --ok:#4CC98A; --ok-soft:#163327; --warn:#F0AE4A; --warn-soft:#3A2A12; --bad:#FF7B76; --bad-soft:#3D1B1B;
+  --check-a:#22262F; --check-b:#1A1D24; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-family:var(--f-display);font-weight:800;font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;margin:0;line-height:1}
+.brand h1 span{color:var(--accent)}
+.logo-mark{width:40px;height:40px;flex:none}
+.tag{color:var(--muted);margin:0;max-width:52ch;font-size:14px}
+
+.app{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.stage-col{order:-1;position:static!important}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.controls{display:flex;flex-direction:column;gap:16px;min-width:0}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sec-h h2{font-family:var(--f-display);font-size:18px;font-weight:700;margin:0;letter-spacing:-.01em}
+.sec-h small{color:var(--muted);font-size:12px}
+.label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+
+/* symbology picker */
+.types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.type{position:relative}
+.type input{position:absolute;opacity:0;pointer-events:none}
+.type label{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;background:var(--sunk);height:100%;transition:border-color .15s,background .15s}
+.type label:hover{border-color:var(--muted)}
+.type input:checked+label{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.type input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.types .group{grid-column:1/-1;margin-top:4px}
+.types .group:first-child{margin-top:0}
+.type canvas{width:34px;height:34px;image-rendering:pixelated;border-radius:4px}
+.type b{display:block;font-family:var(--f-display);font-weight:700;font-size:15px;line-height:1.2}
+.type em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.35}
+
+/* chips & segmented */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:13.5px;background:var(--panel);white-space:nowrap}
+.chip input:checked+label{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+.chip input:disabled+label{opacity:.35;cursor:not-allowed}
+.chip svg{width:16px;height:16px}
+
+.fields{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.f>span{font-size:13px;color:var(--muted)}
+input[type=text],input[type=url],input[type=tel],input[type=email],input[type=number],input[type=password],textarea,select{
+  width:100%;font:inherit;font-size:14.5px;color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-width:0}
+textarea{resize:vertical;min-height:84px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.check{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.payload{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);background:var(--sunk);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;word-break:break-all;max-height:88px;overflow:auto}
+
+/* looks */
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.look{border:1px solid var(--line);background:var(--sunk);border-radius:var(--r);padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-size:12.5px;color:var(--ink)}
+.look:hover{border-color:var(--muted)}
+.look:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.look .sw{width:100%;aspect-ratio:1;max-width:72px;border-radius:6px;overflow:hidden}
+.look .sw svg{display:block;width:100%;height:100%}
+
+.colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.color{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--sunk);min-width:0}
+.color input[type=color]{width:30px;height:30px;border:none;background:none;padding:0;cursor:pointer;flex:none}
+.color span{font-size:12.5px;color:var(--muted);line-height:1.2}
+.color code{display:block;font-family:var(--f-mono);font-size:12px;color:var(--ink)}
+.color.off{opacity:.4}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:var(--accent)}
+.range output{font-family:var(--f-mono);font-size:12.5px;min-width:5ch;text-align:right}
+
+.logo-drop{display:flex;align-items:center;gap:10px;border:1px dashed var(--line);border-radius:var(--r);padding:10px;background:var(--sunk)}
+.logo-drop img{width:40px;height:40px;object-fit:contain;border-radius:6px;background:var(--panel)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-size:14px;font-weight:600;border-radius:9px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn svg{width:16px;height:16px}
+
+/* stage */
+.stage-col{position:sticky;top:max(16px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:16px;min-width:0}
+.proof{padding:0;gap:0;overflow:hidden}
+.proof-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.proof-top .meta{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.proof-top .meta b{color:var(--ink);font-weight:600}
+.stage{position:relative;display:grid;place-items:center;padding:clamp(20px,5vw,48px);min-height:360px;
+  background-color:var(--sunk);
+  background-image:radial-gradient(circle,var(--line) 1px,transparent 1.2px);background-size:16px 16px}
+.stage.transparent .art{background:repeating-conic-gradient(var(--check-a) 0 25%,var(--check-b) 0 50%) 0 0/16px 16px}
+.art{position:relative;width:min(100%,440px);line-height:0;box-shadow:0 1px 0 var(--line),0 12px 32px -12px rgba(15,20,40,.28)}
+.art svg{width:100%;height:auto;display:block}
+.art.wide{width:min(100%,560px)}
+.art.d1{width:min(100%,520px)}
+.art.pop svg{animation:pop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.94);opacity:.4}to{transform:none;opacity:1}}
+.ruler{position:absolute;font-family:var(--f-mono);font-size:11px;color:var(--muted);line-height:1;white-space:nowrap}
+.ruler.x{left:0;right:0;top:-18px;display:flex;align-items:center;gap:6px}
+.ruler.x::before,.ruler.x::after{content:"";flex:1;height:1px;background:var(--muted);opacity:.5}
+.ruler.y{top:0;bottom:0;left:-18px;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:6px}
+.ruler.y::before,.ruler.y::after{content:"";flex:1;width:1px;background:var(--muted);opacity:.5}
+.err{max-width:34ch;text-align:center;color:var(--bad);font-size:14px;line-height:1.5}
+
+.verdict{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px}
+.verdict .dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:var(--muted)}
+.verdict.ok{background:var(--ok-soft)} .verdict.ok .dot{background:var(--ok)}
+.verdict.warn{background:var(--warn-soft)} .verdict.warn .dot{background:var(--warn)}
+.verdict.bad{background:var(--bad-soft)} .verdict.bad .dot{background:var(--bad)}
+.verdict.wait .dot{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.verdict b{display:block}
+.verdict p{margin:0;color:var(--muted);font-size:13px;word-break:break-word}
+
+.export{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.export select{width:auto;padding:8px 10px}
+.export .sp{flex:1}
+
+.decoder .drop{border:1.5px dashed var(--line);border-radius:var(--r);padding:18px;text-align:center;color:var(--muted);font-size:13.5px;cursor:pointer;background:var(--sunk)}
+.decoder .drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.decoder .out{display:flex;flex-direction:column;gap:8px}
+.decoder pre{margin:0;font-family:var(--f-mono);font-size:12.5px;white-space:pre-wrap;word-break:break-word;background:var(--sunk);border-radius:8px;padding:10px;max-height:160px;overflow:auto}
+
+.fallback{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.fallback img{max-width:240px;border:1px solid var(--line);border-radius:8px;background:repeating-conic-gradient(var(--check-a) 0 25%,var(--check-b) 0 50%) 0 0/12px 12px}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100% - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="logo-mark" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="var(--ink)"/><g fill="var(--panel)"><rect x="1" y="1" width="3" height="3" rx=".8"/><rect x="6" y="1" width="3" height="3" rx=".8"/><rect x="1" y="6" width="3" height="3" rx=".8"/><circle cx="7" cy="7" r=".7"/><circle cx="8.5" cy="8.5" r=".5"/><circle cx="5" cy="5" r=".6"/></g><circle cx="7.5" cy="5" r=".55" fill="var(--accent)"/></svg>
+      <h1>Modul<span>.</span></h1>
+    </div>
+    <p class="tag">สตูดิโอสร้างโค้ด 2 มิติ 7 ชนิดและบาร์โค้ดเส้น 7 ชนิด ปรับรูปทรงและสีได้ แล้วระบบจะลองสแกนให้ทุกครั้งว่ายังอ่านได้จริง</p>
+  </header>
+
+  <main class="app">
+    <section class="controls" aria-label="ตั้งค่า">
+      <div class="card">
+        <div class="sec-h"><h2>ชนิดโค้ด</h2><small id="typeNote"></small></div>
+        <div class="types" id="types"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><h2>เนื้อหา</h2><small id="byteCount"></small></div>
+        <div class="chips" id="tpls"></div>
+        <div class="fields" id="fields"></div>
+        <div>
+          <div class="label" style="margin-bottom:4px">ข้อมูลที่เข้ารหัสจริง</div>
+          <div class="payload" id="payload"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><h2>สไตล์</h2><small>กดเพื่อใช้ทั้งชุด</small></div>
+        <div class="looks" id="looks"></div>
+
+        <div class="label">รูปทรงโมดูล</div>
+        <div class="chips" id="shapes"></div>
+        <p class="hint" id="shapeHint" hidden></p>
+
+        <div id="eyeBlock">
+          <div class="label" style="margin-bottom:6px">มุมจับตำแหน่ง (Finder)</div>
+          <div class="chips" id="eyes"></div>
+        </div>
+
+        <div id="d1Block" class="fields">
+          <div class="f">
+            <span>ความสูงแท่ง</span>
+            <div class="range"><input type="range" id="h1" min="15" max="120" step="1"><output id="v-h1"></output></div>
+          </div>
+          <label class="check"><input type="checkbox" id="hrt"> แสดงตัวเลขใต้แท่ง</label>
+        </div>
+
+        <div class="label">สี</div>
+        <div class="chips" id="grads"></div>
+        <div class="colors">
+          <label class="color"><input type="color" id="c-fg"><span>สีโมดูล<code id="v-fg"></code></span></label>
+          <label class="color" id="wrap-fg2"><input type="color" id="c-fg2"><span>สีปลายไล่<code id="v-fg2"></code></span></label>
+          <label class="color" id="wrap-bg"><input type="color" id="c-bg"><span>พื้นหลัง<code id="v-bg"></code></span></label>
+          <label class="color" id="wrap-eye"><input type="color" id="c-eye"><span>สีมุมจับ<code id="v-eye"></code></span></label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="transparent"> พื้นหลังโปร่งใส</label>
+          <label class="check" id="eyeSameWrap"><input type="checkbox" id="eyeSame"> มุมจับใช้สีเดียวกัน</label>
+        </div>
+        <p class="hint" id="contrastHint"></p>
+
+        <div class="f">
+          <span>ขอบว่างรอบโค้ด (quiet zone)</span>
+          <div class="range"><input type="range" id="quiet" min="0" max="8" step="1"><output id="v-quiet"></output></div>
+        </div>
+
+        <div id="eccBlock" class="f">
+          <span>ระดับกู้ข้อมูลเสียหาย (ECC)</span>
+          <div class="chips" id="eccs"></div>
+        </div>
+
+        <div id="logoBlock" class="f">
+          <span>โลโก้กลางโค้ด</span>
+          <div class="logo-drop">
+            <img id="logoPrev" alt="" hidden>
+            <div style="flex:1;min-width:0"><p class="hint" id="logoHint">PNG, JPG หรือ SVG · ระบบจะตั้ง ECC เป็น H ให้อัตโนมัติ</p></div>
+            <label class="btn small" for="logoFile">เลือกไฟล์</label>
+            <input type="file" id="logoFile" accept="image/*" hidden>
+            <button class="btn small" id="logoClear" type="button" hidden>เอาออก</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stage-col" aria-label="ตัวอย่าง">
+      <div class="card proof">
+        <div class="proof-top">
+          <div class="meta" id="meta"></div>
+          <button class="btn small" type="button" id="themeBtn" title="สลับพื้นหลังเวที">สลับพื้นเวที</button>
+        </div>
+        <div class="stage" id="stage"><div class="art" id="art"></div></div>
+        <div class="verdict wait" id="verdict" aria-live="polite"><span class="dot"></span><div><b>กำลังลองสแกน…</b><p>ใช้ตัวอ่าน ZXing ถอดรหัสจากภาพที่เรนเดอร์จริง</p></div></div>
+        <div class="export">
+          <select id="size" aria-label="ขนาด PNG">
+            <option value="512">512 px</option><option value="1024">1024 px</option><option value="2048">2048 px</option><option value="4096">4096 px (พิมพ์)</option>
+          </select>
+          <button class="btn primary" type="button" id="dlPng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>PNG</button>
+          <button class="btn" type="button" id="dlSvg">SVG</button>
+          <span class="sp"></span>
+          <button class="btn" type="button" id="copySvg">คัดลอก SVG</button>
+        </div>
+        <div class="export fallback" id="fallback" hidden></div>
+      </div>
+
+      <div class="card decoder">
+        <div class="sec-h"><h2>ถอดรหัสจากรูป</h2><small>QR · Data Matrix · Aztec · PDF417 · บาร์โค้ดเส้น</small></div>
+        <label class="drop" id="drop" for="decFile">ลากรูปมาวาง วาง (Ctrl/⌘+V) หรือคลิกเพื่อเลือกรูปที่มีโค้ด</label>
+        <input type="file" id="decFile" accept="image/*" hidden>
+        <div class="out" id="decOut" hidden></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const N=v=>Math.round(v*1000)/1000;
+
+/* ---------- data ---------- */
+const TYPES=[
+  {id:"qrcode",name:"QR Code",note:"ใช้ทั่วไป มือถือทุกเครื่องอ่านได้",zx:"QR_CODE",eyes:"qr",logo:true,ecc:["L","M","Q","H"]},
+  {id:"microqrcode",name:"Micro QR",note:"จิ๋ว เหมาะกับข้อมูลสั้นมาก",eyes:"micro",ecc:["L","M","Q"]},
+  {id:"datamatrix",name:"Data Matrix",note:"ฉลากชิ้นส่วน งานอุตสาหกรรม",zx:"DATA_MATRIX"},
+  {id:"azteccode",name:"Aztec",note:"ตั๋วเครื่องบิน ตั๋วรถไฟ",zx:"AZTEC"},
+  {id:"pdf417",name:"PDF417",note:"ใบขับขี่ บัตร ใบขนสินค้า",zx:"PDF_417",shapes:["square","rounded","bars"]},
+  {id:"hanxin",name:"Han Xin",note:"มาตรฐานจีน เก็บข้อมูลได้แน่น"},
+  {id:"dotcode",name:"DotCode",note:"พิมพ์อิงค์เจ็ตบนบรรจุภัณฑ์",dots:true},
+  {id:"ean13",name:"EAN‑13",note:"สินค้าในร้านค้าปลีก",zx:"EAN_13",d1:{gtin:13,def:"885123456789",label:"ตัวเลข 12 หลัก",hint:"885 คือรหัสประเทศไทย · ใส่ 12 หลักแล้วระบบเติมหลักที่ 13 (ตัวเลขตรวจสอบ) ให้ · ตัวอย่างนี้เป็นเลขสมมติ ถ้าจะขายจริงต้องขอเลขจาก GS1 Thailand"}},
+  {id:"ean8",name:"EAN‑8",note:"สินค้าชิ้นเล็ก ที่วางฉลากน้อย",zx:"EAN_8",d1:{gtin:8,def:"8851234",label:"ตัวเลข 7 หลัก",hint:"ใส่ 7 หลักแล้วระบบเติมหลักที่ 8 ให้"}},
+  {id:"upca",name:"UPC‑A",note:"สินค้าอเมริกาเหนือ",zx:"UPC_A",d1:{gtin:12,def:"03600029145",label:"ตัวเลข 11 หลัก",hint:"ใส่ 11 หลักแล้วระบบเติมหลักที่ 12 ให้"}},
+  {id:"code128",name:"Code 128",note:"เลขพัสดุ ฉลากคลังสินค้า",zx:"CODE_128",d1:{def:"TH123456789",label:"ข้อความ (ภาษาอังกฤษ ตัวเลข สัญลักษณ์)",hint:"ยืดหยุ่นที่สุดในกลุ่มบาร์โค้ดเส้น และกะทัดรัดเมื่อเป็นตัวเลขล้วน"}},
+  {id:"code39",name:"Code 39",note:"ป้ายครุภัณฑ์ บัตรพนักงาน",zx:"CODE_39",d1:{def:"ASSET-0042",label:"ข้อความ (A–Z, 0–9, - . $ / + % เว้นวรรค)",hint:"ระบบเปลี่ยนเป็นตัวพิมพ์ใหญ่ให้อัตโนมัติ"}},
+  {id:"itf14",name:"ITF‑14",note:"ลังกระดาษ หีบห่อขนส่ง",zx:"ITF",d1:{gtin:14,def:"1885123456789",label:"ตัวเลข 13 หลัก",hint:"หลักแรกบอกระดับบรรจุภัณฑ์ (1–8) ตามด้วยเลขสินค้า · ระบบเติมหลักที่ 14 ให้"}},
+  {id:"codabar",bcid:"rationalizedCodabar",name:"Codabar",note:"ห้องสมุด ธนาคารเลือด",zx:"CODABAR",d1:{def:"40156",label:"ตัวเลข (และ - $ : / . +)",hint:"ระบบใส่ตัวเริ่ม A และตัวจบ B ให้อัตโนมัติ"}}
+];
+const SHAPES=[
+  {id:"square",name:"เหลี่ยม",icon:'<rect x="3" y="3" width="4" height="4"/><rect x="9" y="3" width="4" height="4"/><rect x="3" y="9" width="4" height="4"/>'},
+  {id:"rounded",name:"ลื่นไหล",icon:'<path d="M3 5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2H7v4a2 2 0 0 1-4 0z"/>'},
+  {id:"dots",name:"จุดกลม",icon:'<circle cx="5" cy="5" r="2"/><circle cx="11" cy="5" r="2"/><circle cx="5" cy="11" r="2"/>'},
+  {id:"diamond",name:"เพชร",icon:'<path d="M5 2l3 3-3 3-3-3z"/><path d="M11 2l3 3-3 3-3-3z"/><path d="M5 8l3 3-3 3-3-3z"/>'},
+  {id:"bars",name:"แท่งตั้ง",icon:'<rect x="3" y="2" width="3" height="12" rx="1.5"/><rect x="9" y="2" width="3" height="7" rx="1.5"/>'},
+  {id:"halftone",name:"ฮาล์ฟโทน",icon:'<circle cx="4" cy="4" r="2"/><circle cx="11" cy="5" r="1.3"/><circle cx="5" cy="11" r="1.5"/><circle cx="11" cy="11" r="2.2"/>'}
+];
+const EYES=[{id:"square",name:"เหลี่ยม"},{id:"rounded",name:"มน"},{id:"circle",name:"วงกลม"},{id:"leaf",name:"ใบไม้"}];
+const GRADS=[{id:"none",name:"สีเดียว"},{id:"linear",name:"ไล่เฉียง"},{id:"radial",name:"ไล่จากกลาง"}];
+const ECCINFO={L:"~7%",M:"~15%",Q:"~25%",H:"~30%"};
+
+const LOOKS=[
+  {name:"คลาสสิก",s:{shape:"square",eye:"square",grad:"none",fg:"#000000",bg:"#ffffff",eyeSame:true,transparent:false}},
+  {name:"หมึกจุด",s:{shape:"dots",eye:"circle",grad:"none",fg:"#1B2140",bg:"#ffffff",eyeSame:false,eyeColor:"#2F4BF5",transparent:false}},
+  {name:"ไฟฟ้า",s:{shape:"rounded",eye:"rounded",grad:"linear",fg:"#0077B6",fg2:"#6A1BD8",bg:"#F3F6FF",eyeSame:true,transparent:false}},
+  {name:"อาทิตย์ตก",s:{shape:"diamond",eye:"leaf",grad:"radial",fg:"#C2185B",fg2:"#E8590C",bg:"#FFF8F2",eyeSame:false,eyeColor:"#7A0F3A",transparent:false}},
+  {name:"พิมพ์เขียว",s:{shape:"bars",eye:"rounded",grad:"none",fg:"#0B3D91",bg:"#E6EEFF",eyeSame:true,transparent:false}},
+  {name:"ตรายาง",s:{shape:"halftone",eye:"rounded",grad:"none",fg:"#B3261E",bg:"#ffffff",eyeSame:true,transparent:false}}
+];
+
+const TPLS={
+  url:{name:"ลิงก์",fields:[{k:"url",label:"URL",type:"url",def:"https://claude.ai"}],build:f=>f.url.trim()},
+  text:{name:"ข้อความ",fields:[{k:"text",label:"ข้อความ (รองรับภาษาไทย)",type:"textarea",def:"สวัสดีครับ นี่คือโค้ด 2 มิติจาก Modul"}],build:f=>f.text},
+  wifi:{name:"Wi‑Fi",fields:[
+    {k:"ssid",label:"ชื่อเครือข่าย (SSID)",def:"Cafe_Somtam"},
+    {k:"pass",label:"รหัสผ่าน",def:"khaoniao2026"},
+    {k:"sec",label:"ความปลอดภัย",type:"select",opts:[["WPA","WPA/WPA2/WPA3"],["WEP","WEP"],["nopass","ไม่มีรหัส"]],def:"WPA"},
+    {k:"hidden",label:"เครือข่ายซ่อนอยู่",type:"check",def:false}],
+    build:f=>{const e=s=>String(s).replace(/([\\;,:"])/g,"\\$1");return `WIFI:T:${f.sec};S:${e(f.ssid)};${f.sec==="nopass"?"":"P:"+e(f.pass)+";"}${f.hidden?"H:true;":""};`;},
+    hint:"สแกนแล้วมือถือจะเสนอให้เชื่อมต่อทันที ไม่ต้องพิมพ์รหัส"},
+  vcard:{name:"นามบัตร",fields:[
+    {k:"name",label:"ชื่อ-นามสกุล",def:"สมชาย ใจดี"},{k:"org",label:"บริษัท",def:"บริษัท ตัวอย่าง จำกัด"},
+    {k:"title",label:"ตำแหน่ง",def:"ผู้จัดการฝ่ายขาย"},{k:"tel",label:"โทรศัพท์",type:"tel",def:"0812345678"},
+    {k:"email",label:"อีเมล",type:"email",def:"somchai@example.co.th"},{k:"web",label:"เว็บไซต์",type:"url",def:"https://example.co.th"}],
+    pair:true,
+    build:f=>["BEGIN:VCARD","VERSION:3.0",`N:${f.name.split(" ").reverse().join(";")}`,`FN:${f.name}`,f.org&&`ORG:${f.org}`,f.title&&`TITLE:${f.title}`,f.tel&&`TEL;TYPE=CELL:${f.tel}`,f.email&&`EMAIL:${f.email}`,f.web&&`URL:${f.web}`,"END:VCARD"].filter(Boolean).join("\n"),
+    hint:"สแกนแล้วบันทึกเป็นรายชื่อติดต่อได้เลย"},
+  promptpay:{name:"พร้อมเพย์",fields:[
+    {k:"id",label:"เบอร์มือถือ / เลขบัตรประชาชน / เลขผู้เสียภาษี",type:"tel",def:"0812345678"},
+    {k:"amount",label:"จำนวนเงิน (บาท) เว้นว่างให้ผู้จ่ายกรอกเอง",type:"number",def:"120.50"}],
+    build:f=>promptpay(f.id,f.amount),
+    hint:"ข้อมูลตามมาตรฐาน EMVCo/Thai QR Payment พร้อม CRC16 · ตรวจชื่อผู้รับในแอปธนาคารก่อนโอนทุกครั้ง"},
+  email:{name:"อีเมล",fields:[{k:"to",label:"ถึง",type:"email",def:"hello@example.co.th"},{k:"sub",label:"หัวเรื่อง",def:"สอบถามข้อมูล"},{k:"body",label:"ข้อความ",type:"textarea",def:"สวัสดีครับ"}],
+    build:f=>`mailto:${f.to}?subject=${encodeURIComponent(f.sub)}&body=${encodeURIComponent(f.body)}`},
+  sms:{name:"SMS",fields:[{k:"tel",label:"เบอร์ปลายทาง",type:"tel",def:"0812345678"},{k:"msg",label:"ข้อความ",type:"textarea",def:"ขอจองโต๊ะ 4 ที่ คืนนี้ 1 ทุ่ม"}],build:f=>`SMSTO:${f.tel}:${f.msg}`},
+  geo:{name:"พิกัด",fields:[{k:"lat",label:"ละติจูด",type:"number",def:"13.7466"},{k:"lng",label:"ลองจิจูด",type:"number",def:"100.5393"}],pair:true,build:f=>`geo:${f.lat},${f.lng}`,hint:"ตัวอย่างคือพิกัดสยามสแควร์ เปิดในแอปแผนที่ได้"}
+};
+
+/* ---------- PromptPay (EMVCo) ---------- */
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF;}return c.toString(16).toUpperCase().padStart(4,"0");}
+function tlv(id,v){return id+String(v.length).padStart(2,"0")+v;}
+function promptpay(id,amount){
+  let t=String(id||"").replace(/\D/g,"");
+  if(!t) return "";
+  let sub;
+  if(t.length>=15) sub=tlv("03",t);
+  else if(t.length>=13) sub=tlv("02",t);
+  else sub=tlv("01",("0000000000000"+t.replace(/^0/,"66")).slice(-13));
+  const amt=parseFloat(amount);
+  let p=tlv("00","01")+tlv("01",amt>0?"12":"11")+tlv("29",tlv("00","A000000677010111")+sub)+tlv("58","TH")+tlv("53","764");
+  if(amt>0) p+=tlv("54",amt.toFixed(2));
+  p+="6304";
+  return p+crc16(p);
+}
+
+/* ---------- state ---------- */
+const DEF={type:"qrcode",tpl:"url",f:{},shape:"rounded",eye:"rounded",grad:"linear",fg:"#0077B6",fg2:"#6A1BD8",bg:"#F3F6FF",eyeColor:"#12151C",eyeSame:true,transparent:false,quiet:4,ecc:"M",size:"1024",stageDark:false,q1:10,h1:60,hrt:true,f1:{}};
+let S=Object.assign({},DEF);
+try{const saved=JSON.parse(localStorage.getItem("modul-state")||"null");if(saved)S=Object.assign(S,saved);}catch(e){}
+for(const k in TPLS){S.f[k]=Object.assign(Object.fromEntries(TPLS[k].fields.map(x=>[x.k,x.def])),S.f[k]||{});}
+S.f1=Object.assign(Object.fromEntries(TYPES.filter(t=>t.d1).map(t=>[t.id,t.d1.def])),S.f1||{});
+let logo=null; // {url, w, h}
+const persist=()=>{try{localStorage.setItem("modul-state",JSON.stringify(S));}catch(e){}};
+const T=()=>TYPES.find(t=>t.id===S.type)||TYPES[0];
+
+/* ---------- UI build ---------- */
+function chipGroup(el,name,items,cur,on){
+  el.innerHTML=items.map(it=>`<span class="chip"><input type="radio" name="${name}" id="${name}-${it.id}" value="${it.id}" ${it.id===cur?"checked":""}><label for="${name}-${it.id}">${it.icon?`<svg viewBox="0 0 16 16" fill="currentColor">${it.icon}</svg>`:""}${esc(it.name)}</label></span>`).join("");
+  el.onchange=e=>{on(e.target.value);};
+}
+
+function buildTypes(){
+  const one=t=>`<div class="type"><input type="radio" name="type" id="type-${t.id}" value="${t.id}" ${t.id===S.type?"checked":""}><label for="type-${t.id}"><canvas width="34" height="34" data-mini="${t.id}"></canvas><span><b>${t.name}</b><em>${t.note}</em></span></label></div>`;
+  $("#types").innerHTML=`<div class="label group">บาร์โค้ด 2 มิติ</div>`+TYPES.filter(t=>!t.d1).map(one).join("")+`<div class="label group">บาร์โค้ดเส้น (1 มิติ)</div>`+TYPES.filter(t=>t.d1).map(one).join("");
+  $("#types").onchange=e=>{const was=!!T().d1;S.type=e.target.value;if(was!==!!T().d1||T().d1)buildFields();syncControls();update(true);};
+  // tiny thumbnails drawn from the real encoder
+  document.querySelectorAll("[data-mini]").forEach(c=>{
+    try{
+      const tt=TYPES.find(x=>x.id===c.dataset.mini);
+      if(tt.d1){
+        const r=encode1D(tt,d1Prep(tt,tt.d1.def).text),ctx=c.getContext("2d");
+        ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#111";
+        const sc=30/r.w;let x=2;r.sbs.forEach((v,i)=>{if(i%2===0)ctx.fillRect(x,6,Math.max(v*sc,.6),22);x+=v*sc;});return;
+      }
+      const m=encodeRaw(c.dataset.mini,"Modul",{ecc:"M"});
+      const ctx=c.getContext("2d");const css=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#111";
+      const sc=Math.min(30/m.w,30/m.h);ctx.fillStyle=css;
+      const ox=(34-m.w*sc)/2,oy=(34-m.h*sc)/2;
+      for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)if(m.px[y*m.w+x]){
+        if(m.dots){ctx.beginPath();ctx.arc(ox+(x+.5)*sc,oy+(y+.5)*sc,sc*.45,0,7);ctx.fill();}
+        else ctx.fillRect(ox+x*sc,oy+y*sc,sc+.3,sc+.3);}
+    }catch(e){}
+  });
+}
+
+function buildTpls(){
+  $("#tpls").innerHTML=Object.entries(TPLS).map(([k,t])=>`<span class="chip"><input type="radio" name="tpl" id="tpl-${k}" value="${k}" ${k===S.tpl?"checked":""}><label for="tpl-${k}">${t.name}</label></span>`).join("");
+  $("#tpls").onchange=e=>{S.tpl=e.target.value;buildFields();update();};
+}
+
+function buildFields(){
+  const ty=T();
+  $("#tpls").hidden=!!ty.d1;
+  if(ty.d1){
+    $("#fields").innerHTML=`<label class="f"><span>${ty.d1.label}</span><input type="text" id="f1-${ty.id}" data-d1="1" value="${esc(S.f1[ty.id])}" ${ty.d1.gtin?'inputmode="numeric"':""} autocomplete="off" spellcheck="false"></label><p class="hint">${ty.d1.hint}</p>`;
+    $("#fields").oninput=$("#fields").onchange=e=>{if(!e.target.dataset.d1)return;S.f1[T().id]=e.target.value;update();};
+    return;
+  }
+  const t=TPLS[S.tpl],v=S.f[S.tpl];
+  const one=fd=>{
+    const id=`f-${S.tpl}-${fd.k}`,val=v[fd.k];
+    if(fd.type==="textarea")return `<label class="f"><span>${fd.label}</span><textarea id="${id}" data-k="${fd.k}" rows="3">${esc(val)}</textarea></label>`;
+    if(fd.type==="select")return `<label class="f"><span>${fd.label}</span><select id="${id}" data-k="${fd.k}">${fd.opts.map(o=>`<option value="${o[0]}" ${o[0]===val?"selected":""}>${o[1]}</option>`).join("")}</select></label>`;
+    if(fd.type==="check")return `<label class="check"><input type="checkbox" id="${id}" data-k="${fd.k}" ${val?"checked":""}> ${fd.label}</label>`;
+    return `<label class="f"><span>${fd.label}</span><input type="${fd.type||"text"}" id="${id}" data-k="${fd.k}" value="${esc(val)}" ${fd.type==="number"?'step="any" inputmode="decimal"':""} autocomplete="off"></label>`;
+  };
+  let html="";
+  if(t.pair){for(let i=0;i<t.fields.length;i+=2)html+=`<div class="row">${t.fields.slice(i,i+2).map(one).join("")}</div>`;}
+  else html=t.fields.map(one).join("");
+  if(t.hint)html+=`<p class="hint">${t.hint}</p>`;
+  $("#fields").innerHTML=html;
+  $("#fields").oninput=$("#fields").onchange=e=>{const k=e.target.dataset.k;if(!k)return;S.f[S.tpl][k]=e.target.type==="checkbox"?e.target.checked:e.target.value;update();};
+}
+
+function buildLooks(){
+  $("#looks").innerHTML=LOOKS.map((l,i)=>{
+    const m=SAMPLE;const st=Object.assign({},DEF,l.s,{quiet:2,type:"qrcode"});
+    return `<button class="look" type="button" data-look="${i}"><span class="sw">${buildSVG(m,st,null,TYPES[0])}</span>${l.name}</button>`;
+  }).join("");
+  $("#looks").onclick=e=>{const b=e.target.closest("[data-look]");if(!b)return;const l=LOOKS[+b.dataset.look];Object.assign(S,{eyeColor:S.fg},l.s);syncControls();update(true);toast(`ใช้สไตล์ “${l.name}”`);};
+}
+
+function syncControls(){
+  const t=T();
+  $("#typeNote").textContent=t.zx?"ตรวจการสแกนอัตโนมัติ":"ชนิดนี้ไม่มีตัวตรวจในเบราว์เซอร์";
+  const allowed=t.dots?["dots"]:t.d1?["square","rounded"]:(t.shapes||SHAPES.map(s=>s.id));
+  if(!allowed.includes(S.shape)&&!t.dots)S.shapeFor=S.shape;
+  chipGroup($("#shapes"),"shape",SHAPES,t.dots?"dots":(allowed.includes(S.shape)?S.shape:"square"),v=>{S.shape=v;update();});
+  $("#shapes").querySelectorAll("input").forEach(i=>i.disabled=!allowed.includes(i.value));
+  const sh=$("#shapeHint");
+  if(t.dots){sh.hidden=false;sh.textContent="DotCode ถูกออกแบบให้เป็นจุดเสมอ";}
+  else if(t.d1){sh.hidden=false;sh.textContent="บาร์โค้ดเส้นอ่านจากความกว้างของแท่ง จึงใช้ได้แค่แท่งเหลี่ยมหรือแท่งปลายมน";}
+  else if(t.shapes){sh.hidden=false;sh.textContent="PDF417 อ่านจากความกว้างของแท่ง จึงใช้ได้เฉพาะรูปทรงที่คงความกว้างไว้";}
+  else sh.hidden=true;
+  $("#eyeBlock").hidden=!t.eyes;
+  chipGroup($("#eyes"),"eye",EYES,S.eye,v=>{S.eye=v;update();});
+  chipGroup($("#grads"),"grad",GRADS,S.grad,v=>{S.grad=v;syncControls();update();});
+  $("#eccBlock").hidden=!t.ecc;
+  if(t.ecc){
+    const forced=logo&&t.logo;
+    if(!t.ecc.includes(S.ecc))S.ecc="M";
+    chipGroup($("#eccs"),"ecc",t.ecc.map(e=>({id:e,name:`${e} · ${ECCINFO[e]}`})),forced?"H":S.ecc,v=>{S.ecc=v;update();});
+    $("#eccs").querySelectorAll("input").forEach(i=>i.disabled=!!forced&&i.value!=="H");
+  }
+  $("#logoBlock").hidden=!t.logo;
+  for(const k of ["fg","fg2","bg"]){$("#c-"+k).value=S[k];$("#v-"+k).textContent=S[k].toUpperCase();}
+  $("#c-eye").value=S.eyeSame?S.fg:S.eyeColor;$("#v-eye").textContent=(S.eyeSame?S.fg:S.eyeColor).toUpperCase();
+  $("#wrap-fg2").classList.toggle("off",S.grad==="none");$("#c-fg2").disabled=S.grad==="none";
+  $("#wrap-bg").classList.toggle("off",S.transparent);
+  $("#wrap-eye").classList.toggle("off",S.eyeSame||!t.eyes);$("#c-eye").disabled=S.eyeSame;
+  $("#eyeSameWrap").hidden=!t.eyes;
+  $("#transparent").checked=S.transparent;$("#eyeSame").checked=S.eyeSame;
+  $("#quiet").max=t.d1?20:8;
+  $("#quiet").value=t.d1?S.q1:S.quiet;$("#v-quiet").textContent=(t.d1?S.q1:S.quiet)+" โมดูล";
+  $("#d1Block").hidden=!t.d1;
+  $("#h1").value=S.h1;$("#v-h1").textContent=S.h1+" โมดูล";$("#hrt").checked=S.hrt;
+  $("#size").value=S.size;
+  $("#stage").style.colorScheme="";
+}
+
+/* ---------- encoding ---------- */
+function utf8bytes(s){return unescape(encodeURIComponent(s));}
+function encodeRaw(bcid,text,o){
+  const opts={bcid,text:utf8bytes(text)};
+  // non-ASCII: tell readers the bytes are UTF-8 (ECI 26) so Thai decodes correctly
+  if(/[^\x00-\x7f]/.test(text)&&["qrcode","datamatrix","pdf417"].includes(bcid)){
+    opts.text="^ECI000026"+opts.text.replace(/\^/g,"^^");opts.parsefnc=true;}
+  if(bcid==="qrcode"||bcid==="microqrcode")opts.eclevel=o.ecc;
+  const r=bwipjs.raw(opts)[0];
+  const w=r.pixx,h=r.pixy,px=r.pixs;
+  return {w,h,px,dots:bcid==="dotcode"};
+}
+
+/* ---------- 1D ---------- */
+function gtinCheck(s){let sum=0;for(let i=0;i<s.length;i++)sum+=(+s[s.length-1-i])*(i%2===0?3:1);return(10-sum%10)%10;}
+function d1Prep(t,raw){
+  const c=t.d1;let v=String(raw==null?"":raw).trim();
+  if(c.gtin){
+    v=v.replace(/[\s-]/g,"");
+    if(!v)return{err:""};
+    if(!/^\d+$/.test(v))return{err:"ใส่ได้เฉพาะตัวเลข"};
+    if(v.length===c.gtin-1){const k=gtinCheck(v);return{text:v+k,check:k,auto:true};}
+    if(v.length===c.gtin){const k=gtinCheck(v.slice(0,-1));if(k!==+v.slice(-1))return{err:`ตัวเลขตรวจสอบ (หลักสุดท้าย) ควรเป็น ${k} ลบหลักสุดท้ายออกเพื่อให้ระบบคำนวณให้`};return{text:v,check:k};}
+    return{err:`ต้องเป็นตัวเลข ${c.gtin-1} หลัก (หรือ ${c.gtin} หลักรวมตัวเลขตรวจสอบ) ตอนนี้มี ${v.length} หลัก`};
+  }
+  if(!v)return{err:""};
+  if(t.id==="code39"){v=v.toUpperCase();if(!/^[0-9A-Z \-.$\/+%]+$/.test(v))return{err:"Code 39 รับได้เฉพาะ A–Z, 0–9, เว้นวรรค และ - . $ / + %"};}
+  if(t.id==="code128"&&/[^\x20-\x7e]/.test(v))return{err:"Code 128 รับได้เฉพาะตัวอักษรภาษาอังกฤษ ตัวเลข และสัญลักษณ์ ไม่รองรับภาษาไทย (ถ้าต้องการภาษาไทยให้ใช้ QR หรือ Data Matrix)"};
+  if(t.id==="codabar"&&!/^[0-9\-$:\/.+]+$/.test(v))return{err:"Codabar รับได้เฉพาะตัวเลขและ - $ : / . +"};
+  return{text:v};
+}
+function encode1D(t,text){
+  const r=bwipjs.raw({bcid:t.bcid||t.id,text:t.id==="codabar"?"A"+text+"B":text})[0];
+  return{sbs:r.sbs,bhs:r.bhs||[],w:r.sbs.reduce((a,b)=>a+b,0)};
+}
+function buildSVG1D(m,st,t,text){
+  const q=+st.q1,H=+st.h1,hrt=st.hrt,g=t.d1.gtin&&t.id!=="itf14";
+  const ext=g?5:0,vq=Math.min(Math.max(q,2),6);
+  const ean13=t.id==="ean13",upca=t.id==="upca";
+  const L=hrt&&(ean13||upca)?Math.max(q,9):q,R=hrt&&upca?Math.max(q,9):q;
+  const W=L+m.w+R;
+  const fs=g?9:Math.min(10,Math.max(7,m.w/Math.max(text.length,1)/0.62));
+  const textH=hrt?(g?ext+4.5:fs+3):ext;
+  const TH=vq+H+textH+vq;
+  const shape=st.shape==="rounded"?"rounded":"square";
+  const fill=st.grad==="none"?st.fg:"url(#mg)";
+  let defs="";
+  if(st.grad==="linear")defs=`<linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="${L}" y1="0" x2="${L+m.w}" y2="${TH}"><stop offset="0" stop-color="${st.fg}"/><stop offset="1" stop-color="${st.fg2}"/></linearGradient>`;
+  if(st.grad==="radial")defs=`<radialGradient id="mg" gradientUnits="userSpaceOnUse" cx="${W/2}" cy="${TH/2}" r="${N(W*.55)}"><stop offset="0" stop-color="${st.fg}"/><stop offset="1" stop-color="${st.fg2}"/></radialGradient>`;
+  const hasShort=m.bhs.some(h=>h<.99);
+  let d="",x=L;
+  m.sbs.forEach((v,i)=>{
+    if(i%2===0&&v>0){
+      const guard=g&&hasShort&&m.bhs[i/2]>=.99;
+      const h=H+(guard||!hrt?ext:0);
+      d+=shape==="rounded"?rr(x,vq,v,h,Math.min(v/2,.6)):rr(x,vq,v,h,0);
+    }
+    x+=v;
+  });
+  let txt="";
+  if(hrt){
+    const font=`font-family="'OCR B','OCR-B','JetBrains Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" text-anchor="middle" fill="${fill}"`;
+    const y=N(vq+H+ext+3.2),t1=(cx,ch,size)=>`<text x="${N(cx)}" y="${y}" font-size="${size||fs}" ${font}>${esc(ch)}</text>`;
+    if(ean13){txt+=t1(L-4.5,text[0]);for(let i=0;i<6;i++)txt+=t1(L+6.5+7*i,text[1+i]);for(let i=0;i<6;i++)txt+=t1(L+53.5+7*i,text[7+i]);}
+    else if(t.id==="ean8"){for(let i=0;i<4;i++)txt+=t1(L+6.5+7*i,text[i]);for(let i=0;i<4;i++)txt+=t1(L+39.5+7*i,text[4+i]);}
+    else if(upca){txt+=t1(L-4.5,text[0],7);for(let i=1;i<6;i++)txt+=t1(L+6.5+7*i,text[i]);for(let i=0;i<5;i++)txt+=t1(L+53.5+7*i,text[6+i]);txt+=t1(L+m.w+4.5,text[11],7);}
+    else{const shown=t.id==="code39"?"*"+text+"*":text;txt=`<text x="${N(L+m.w/2)}" y="${N(vq+H+ext+fs*.95)}" font-size="${N(fs)}" ${font}>${esc(shown)}</text>`;}
+  }
+  let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N(W)} ${N(TH)}">`;
+  if(defs)svg+=`<defs>${defs}</defs>`;
+  if(!st.transparent)svg+=`<rect width="${N(W)}" height="${N(TH)}" fill="${st.bg}"/>`;
+  svg+=`<path d="${d}" fill="${fill}"${shape==="square"?' shape-rendering="crispEdges"':""}/>`+txt+"</svg>";
+  return{svg,W,H:TH};
+}
+
+/* ---------- SVG builder ---------- */
+function rr(x,y,w,h,r){
+  let[a,b,c,d]=Array.isArray(r)?r:[r,r,r,r];
+  x=N(x);y=N(y);w=N(w);h=N(h);
+  return `M${N(x+a)},${y}H${N(x+w-b)}${b?`A${b},${b} 0 0 1 ${N(x+w)},${N(y+b)}`:""}V${N(y+h-c)}${c?`A${c},${c} 0 0 1 ${N(x+w-c)},${N(y+h)}`:""}H${N(x+d)}${d?`A${d},${d} 0 0 1 ${x},${N(y+h-d)}`:""}V${N(y+a)}${a?`A${a},${a} 0 0 1 ${N(x+a)},${y}`:""}Z`;
+}
+const circ=(cx,cy,r)=>`M${N(cx-r)},${N(cy)}a${N(r)},${N(r)} 0 1 0 ${N(2*r)},0a${N(r)},${N(r)} 0 1 0 ${N(-2*r)},0Z`;
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)^0x5bd1e995;h=(h^(h>>>13))*1274126177;return((h^(h>>>16))>>>0)/4294967295;};
+
+function eyeOrigins(t,m){
+  if(t.eyes==="qr")return[[0,0],[m.w-7,0],[0,m.h-7]];
+  if(t.eyes==="micro")return[[0,0]];
+  return[];
+}
+
+function buildSVG(m,st,lg,t,pxSize){
+  const q=+st.quiet,W=m.w+2*q,H=m.h+2*q;
+  const shape=t.dots?"dots":((t.shapes&&!t.shapes.includes(st.shape))?"square":st.shape);
+  const skip=new Uint8Array(m.w*m.h);
+  const eyes=eyeOrigins(t,m);
+  for(const[ex,ey]of eyes)for(let y=0;y<7;y++)for(let x=0;x<7;x++)skip[(ey+y)*m.w+ex+x]=1;
+  let lbox=null;
+  if(lg&&t.logo){
+    let k=Math.round(m.w*0.24);if((m.w-k)%2)k++;
+    const o=(m.w-k)/2;lbox={x:o,y:o,k};
+    for(let y=o;y<o+k;y++)for(let x=o;x<o+k;x++)skip[y*m.w+x]=1;
+  }
+  // locator patterns stay solid squares so readers can find the code
+  const solid=new Uint8Array(m.w*m.h);
+  if(t.id==="datamatrix")for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){if(x===0||y===0||x===m.w-1||y===m.h-1)solid[y*m.w+x]=1;}
+  if(t.id==="azteccode"){const c=(m.w-1)/2,r=m.w<=27?6:8;for(let y=c-r;y<=c+r;y++)for(let x=c-r;x<=c+r;x++)solid[y*m.w+x]=1;}
+  let sd="";
+  if(shape!=="square")for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){const i=y*m.w+x;if(solid[i]&&m.px[i]&&!skip[i]){sd+=`M${x+q},${y+q}h1.02v1.02h-1.02z`;skip[i]=1;}}
+  const on=(x,y)=>x>=0&&y>=0&&x<m.w&&y<m.h&&m.px[y*m.w+x]&&!skip[y*m.w+x];
+  let d="";
+  if(shape==="square"){
+    for(let y=0;y<m.h;y++){let x=0;while(x<m.w){if(on(x,y)){let s=x;while(on(x,y))x++;d+=`M${s+q},${y+q}h${x-s}v1h${s-x}z`;}else x++;}}
+  }else if(shape==="bars"){
+    const bw=t.id==="pdf417"?1:.82,inset=(1-bw)/2;
+    for(let x=0;x<m.w;x++){let y=0;while(y<m.h){if(on(x,y)){let s=y;while(on(x,y))y++;const r=Math.min(bw/2,(y-s)/2);d+=rr(x+q+inset,s+q+(t.id==="pdf417"?0:.06),bw,(y-s)-(t.id==="pdf417"?0:.12),t.id==="pdf417"?0:r);}else y++;}}
+  }else{
+    for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
+      if(!on(x,y))continue;
+      const X=x+q,Y=y+q;
+      if(shape==="dots")d+=circ(X+.5,Y+.5,.44);
+      else if(shape==="halftone")d+=circ(X+.5,Y+.5,.28+.22*hash(x,y));
+      else if(shape==="diamond")d+=`M${X+.5},${N(Y-.02)}L${N(X+1.02)},${Y+.5}L${X+.5},${N(Y+1.02)}L${N(X-.02)},${Y+.5}Z`;
+      else{ // rounded / liquid
+        const u=on(x,y-1),dn=on(x,y+1),l=on(x-1,y),r=on(x+1,y),R=.5;
+        d+=rr(X,Y,1+(r?.04:0),1+(dn?.04:0),[(!u&&!l)?R:0,(!u&&!r)?R:0,(!dn&&!r)?R:0,(!dn&&!l)?R:0]);
+      }
+    }
+  }
+  const fill=st.grad==="none"?st.fg:"url(#mg)";
+  const eyeFill=st.eyeSame?fill:st.eyeColor;
+  let defs="";
+  if(st.grad==="linear")defs=`<linearGradient id="mg" gradientUnits="userSpaceOnUse" x1="${q}" y1="${q}" x2="${q+m.w}" y2="${q+m.h}"><stop offset="0" stop-color="${st.fg}"/><stop offset="1" stop-color="${st.fg2}"/></linearGradient>`;
+  if(st.grad==="radial")defs=`<radialGradient id="mg" gradientUnits="userSpaceOnUse" cx="${W/2}" cy="${H/2}" r="${N(Math.max(m.w,m.h)*.72)}"><stop offset="0" stop-color="${st.fg}"/><stop offset="1" stop-color="${st.fg2}"/></radialGradient>`;
+  let eyeD="";
+  for(const[ex,ey]of eyes){
+    const X=ex+q,Y=ey+q;
+    if(st.eye==="square")eyeD+=rr(X,Y,7,7,0)+rr(X+1,Y+1,5,5,0)+rr(X+2,Y+2,3,3,0);
+    else if(st.eye==="rounded")eyeD+=rr(X,Y,7,7,2.1)+rr(X+1,Y+1,5,5,1.3)+rr(X+2,Y+2,3,3,.9);
+    else if(st.eye==="circle")eyeD+=circ(X+3.5,Y+3.5,3.5)+circ(X+3.5,Y+3.5,2.5)+circ(X+3.5,Y+3.5,1.5);
+    else eyeD+=rr(X,Y,7,7,[3.2,0,3.2,0])+rr(X+1,Y+1,5,5,[2.3,0,2.3,0])+rr(X+2,Y+2,3,3,[1.4,0,1.4,0]);
+  }
+  const sz=pxSize?` width="${W>=H?pxSize:Math.round(pxSize*W/H)}" height="${H>=W?pxSize:Math.round(pxSize*H/W)}"`:"";
+  let body=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${sz}>`;
+  if(defs)body+=`<defs>${defs}</defs>`;
+  if(!st.transparent)body+=`<rect width="${W}" height="${H}" fill="${st.bg}"/>`;
+  body+=`<path d="${d}" fill="${fill}"${shape==="square"?' shape-rendering="crispEdges"':""}/>`;
+  if(sd)body+=`<path d="${sd}" fill="${fill}"/>`;
+  if(eyeD)body+=`<path d="${eyeD}" fill="${eyeFill}" fill-rule="evenodd"/>`;
+  if(lbox&&lg){
+    const X=lbox.x+q,Y=lbox.y+q,k=lbox.k;
+    body+=`<path d="${rr(X+.3,Y+.3,k-.6,k-.6,1.2)}" fill="${st.transparent?"#ffffff":st.bg}"/>`;
+    body+=`<image href="${lg.url}" x="${X+.9}" y="${Y+.9}" width="${k-1.8}" height="${k-1.8}" preserveAspectRatio="xMidYMid meet"/>`;
+  }
+  return body+"</svg>";
+}
+// a fixed 25x25 QR used for style swatches
+let SAMPLE=null;
+
+/* ---------- color helpers ---------- */
+function lum(hex){const n=parseInt(hex.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2];}
+function contrast(a,b){const A=lum(a),B=lum(b);return(Math.max(A,B)+.05)/(Math.min(A,B)+.05);}
+
+/* ---------- render pipeline ---------- */
+let cur=null,timer=null,verifyToken=0;
+function payloadText(){try{return TPLS[S.tpl].build(S.f[S.tpl])||"";}catch(e){return"";}}
+
+function update(pop){
+  clearTimeout(timer);
+  timer=setTimeout(()=>render(pop),90);
+  persist();
+}
+
+function contrastHint(){
+  const bgc=S.transparent?"#ffffff":S.bg;
+  const darkest=S.grad==="none"?S.fg:(lum(S.fg)>lum(S.fg2)?S.fg:S.fg2);
+  const cr=contrast(darkest,bgc),inverted=lum(darkest)>lum(bgc);
+  $("#contrastHint").innerHTML=`ความต่างของสี <b style="font-family:var(--f-mono)">${cr.toFixed(1)}:1</b> · `+(inverted?'<span style="color:var(--warn)">แท่งหรือโมดูลสว่างกว่าพื้น (กลับสี) หลายแอปจะอ่านไม่ได้</span>':cr<3?'<span style="color:var(--bad)">ต่ำเกินไป ควรเกิน 4:1</span>':cr<4.5?'<span style="color:var(--warn)">พอใช้ แนะนำให้เข้มขึ้นอีก</span>':'<span style="color:var(--ok)">ดีมาก</span>');
+}
+function render1D(t,pop){
+  const art=$("#art");
+  $("#stage").classList.toggle("transparent",S.transparent);
+  contrastHint();
+  const p=d1Prep(t,S.f1[t.id]);
+  $("#payload").textContent=p.text?(t.id==="codabar"?"A"+p.text+"B":p.text):"—";
+  $("#byteCount").textContent=p.text?`${p.text.length} ตัวอักษร`:"";
+  if(!p.text){
+    art.className="art";art.innerHTML=`<p class="err">${esc(p.err||"กรอกข้อมูลด้านซ้ายเพื่อสร้างบาร์โค้ด")}</p>`;
+    if(p.err)setVerdict("bad","ข้อมูลไม่ถูกต้อง",p.err);else setVerdict("warn","ยังไม่มีข้อมูล","กรอกข้อมูลด้านซ้ายเพื่อสร้างบาร์โค้ด");
+    $("#meta").textContent="";cur=null;return;
+  }
+  let m;
+  try{m=encode1D(t,p.text);}
+  catch(e){art.className="art";art.innerHTML='<p class="err">สร้างบาร์โค้ดจากข้อมูลนี้ไม่ได้</p>';setVerdict("bad","สร้างบาร์โค้ดไม่ได้",String(e.message||e).replace(/^bwipp\.\w+#\d+:\s*/,""));$("#meta").textContent="";cur=null;return;}
+  const out=buildSVG1D(m,S,t,p.text);
+  art.className="art d1";
+  art.innerHTML=out.svg+`<span class="ruler x">${m.w} โมดูล</span>`;
+  if(pop){void art.offsetWidth;art.classList.add("pop");}
+  const parts=[`<span><b>${t.name}</b></span>`,`<span>กว้าง <b>${m.w}</b> โมดูล</span>`,`<span><b>${p.text.length}</b> ตัวอักษร</span>`];
+  if(p.check!=null)parts.push(`<span>ตัวเลขตรวจสอบ <b>${p.check}</b>${p.auto?" (คำนวณให้)":""}</span>`);
+  $("#meta").innerHTML=parts.join("");
+  cur={t,svg:out.svg,text:p.text,W:out.W,H:out.H};
+  verify(cur);
+}
+
+function render(pop){
+  const t=T();
+  if(t.d1)return render1D(t,pop);
+  const text=payloadText();
+  $("#payload").textContent=text||"—";
+  const bytes=new TextEncoder().encode(text).length;
+  $("#byteCount").textContent=`${bytes.toLocaleString("th-TH")} ไบต์`;
+  const art=$("#art"),stage=$("#stage");
+  stage.classList.toggle("transparent",S.transparent);
+  contrastHint();
+  if(!text){art.innerHTML="";setVerdict("warn","ยังไม่มีข้อมูล","กรอกเนื้อหาด้านซ้ายเพื่อสร้างโค้ด");$("#meta").textContent="";cur=null;return;}
+  if(!window.bwipjs){art.innerHTML='<p class="err">โหลดตัวเข้ารหัสไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p>';return;}
+  let m;
+  const forcedH=logo&&t.logo;
+  const ecc=forcedH?"H":S.ecc;
+  try{m=encodeRaw(t.id,text,{ecc});}
+  catch(e){
+    const msg=String(e.message||e);
+    let why=t.id==="microqrcode"?"Micro QR เก็บได้แค่ราว 15 ไบต์ (หรือ 35 ตัวเลข) ลองข้อความสั้นลง หรือเปลี่ยนเป็น QR Code":"ข้อมูลยาวเกินกว่าชนิดนี้จะรับได้ ลองลดข้อความ หรือเลือก QR / Data Matrix / Han Xin";
+    if(/numeric|alpha|character|invalid/i.test(msg)&&!/long|capacity|fit/i.test(msg))why="ชนิดนี้รับตัวอักษรบางตัวในข้อมูลไม่ได้";
+    art.innerHTML=`<p class="err">${why}</p>`;art.className="art";
+    setVerdict("bad","สร้างโค้ดไม่ได้",msg.replace(/^bwipp\.\w+#\d+:\s*/,""));$("#meta").textContent="";cur=null;return;
+  }
+  const svg=buildSVG(m,S,logo,t);
+  art.className="art"+(m.w/m.h>1.6?" wide":"");
+  art.innerHTML=svg+`<span class="ruler x">${m.w} โมดูล</span><span class="ruler y">${m.h}</span>`;
+  if(pop){void art.offsetWidth;art.classList.add("pop");}
+  // meta line
+  const parts=[`<span><b>${t.name}</b></span>`,`<span>${m.w}×${m.h}</span>`];
+  if(t.id==="qrcode")parts.push(`<span>เวอร์ชัน <b>${(m.w-17)/4}</b></span>`);
+  if(t.id==="microqrcode")parts.push(`<span>M<b>${(m.w-9)/2}</b></span>`);
+  if(t.ecc)parts.push(`<span>ECC <b>${ecc}</b>${forcedH?" (โลโก้)":""}</span>`);
+  parts.push(`<span><b>${bytes}</b> ไบต์</span>`);
+  $("#meta").innerHTML=parts.join("");
+  cur={m,t,svg,text,W:m.w+2*S.quiet,H:m.h+2*S.quiet};
+  verify(cur);
+}
+
+/* ---------- raster + scan check ---------- */
+function svgToCanvas(svg,W,H,px,whiteUnder){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement("canvas");
+      const sc=px/Math.max(W,H);
+      c.width=Math.round(W*sc);c.height=Math.round(H*sc);
+      const ctx=c.getContext("2d");
+      if(whiteUnder){ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);}
+      ctx.drawImage(img,0,0,c.width,c.height);res(c);
+    };
+    img.onerror=()=>rej(new Error("render"));
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  });
+}
+function sized(svg,W,H,px){return svg.replace("<svg ",`<svg width="${Math.round(px*W/Math.max(W,H))}" height="${Math.round(px*H/Math.max(W,H))}" `);}
+
+function zxDecode(canvas,formats){
+  const Z=window.ZXing;
+  const hints=new Map();
+  hints.set(Z.DecodeHintType.TRY_HARDER,true);
+  if(formats)hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,formats.map(f=>Z.BarcodeFormat[f]));
+  const reader=new Z.MultiFormatReader();reader.setHints(hints);
+  const src=new Z.HTMLCanvasElementLuminanceSource(canvas);
+  try{return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)));}
+  catch(e){try{return reader.decode(new Z.BinaryBitmap(new Z.GlobalHistogramBinarizer(src)));}catch(e2){}}
+  // ZXing's combined reader skips Codabar, so try that reader directly
+  if(!formats||formats.includes("CODABAR")){try{return new Z.CodaBarReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)),hints);}catch(e3){}}
+  return null;
+}
+
+const CP1252="€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ";
+function reUtf8(str){
+  const b=[];
+  for(const ch of str){const c=ch.codePointAt(0);if(c<256)b.push(c);else{const i=CP1252.indexOf(ch);if(i<0)return null;b.push(0x80+i);}}
+  try{return new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array(b));}catch(e){return null;}
+}
+function setVerdict(kind,title,sub){
+  const v=$("#verdict");v.className="verdict "+kind;
+  v.innerHTML=`<span class="dot"></span><div><b>${esc(title)}</b><p>${esc(sub)}</p></div>`;
+}
+
+async function verify(c){
+  const tok=++verifyToken;
+  if(!c.t.zx){setVerdict("warn","ไม่มีตัวตรวจสแกนสำหรับ "+c.t.name,"เข้ารหัสตามมาตรฐานแล้ว แต่ควรทดสอบกับเครื่องอ่านที่รองรับชนิดนี้ก่อนใช้งานจริง");return;}
+  if(!window.ZXing){setVerdict("warn","ตัวตรวจสแกนยังไม่พร้อม","โหลดไลบรารี ZXing ไม่สำเร็จ");return;}
+  setVerdict("wait","กำลังลองสแกน…","ถอดรหัสจากภาพที่เรนเดอร์จริงด้วย ZXing");
+  try{
+    const px=Math.min(1400,Math.max(480,Math.max(c.W,c.H)*6));
+    const canvas=await svgToCanvas(sized(c.svg,c.W,c.H,px),c.W,c.H,px,true);
+    if(tok!==verifyToken)return;
+    const r=zxDecode(canvas,[c.t.zx]);
+    if(tok!==verifyToken)return;
+    if(!r){setVerdict("bad","สแกนไม่ผ่าน","ตัวอ่านหาโค้ดไม่เจอ ลองใช้รูปทรงเหลี่ยมหรือลื่นไหล เพิ่มความต่างของสี หรือเพิ่มขอบว่าง");return;}
+    let got=r.getText(),fixed=false;
+    if(got!==c.text)got=got.replace(/^[\x00-\x08\x0e-\x1f]+/,"");
+    if(c.t.id==="codabar")got=got.replace(/^[A-D]/i,"").replace(/[A-D]$/i,"");
+    // the test reader may show UTF-8 bytes as Latin-1; undo that to compare the actual bytes
+    for(let i=0;i<3&&got!==c.text;i++){const g=reUtf8(got);if(g==null)break;got=g;fixed=true;}
+    if(got===c.text&&fixed)setVerdict("ok","สแกนผ่าน ข้อมูลตรงกับต้นฉบับ","ไบต์ UTF-8 ครบถูกต้อง (ใส่ตัวบอกชุดอักขระ ECI ไว้ให้แอปสแกนแสดงภาษาไทยถูก)");
+    else if(got===c.text)setVerdict("ok","สแกนผ่าน ข้อมูลตรงกับต้นฉบับ",`อ่านด้วย ZXing ได้ ${[...got].length} ตัวอักษร`);
+    else setVerdict("warn","อ่านได้ แต่ข้อความไม่ตรงทั้งหมด","มักเกิดจากการเดาชุดอักขระของตัวอ่าน ข้อมูลยังอยู่ครบ: "+got.slice(0,80));
+  }catch(e){if(tok===verifyToken)setVerdict("warn","ตรวจไม่สำเร็จ",String(e.message||e));}
+}
+
+/* ---------- export ---------- */
+let dl=null;
+(async()=>{try{if(window.claude&&window.claude.use)dl=await window.claude.use("downloads");}catch(e){}})();
+function fname(ext){const t=T();return t.d1?`modul-${t.id}-${(cur&&cur.text||"").replace(/[^\w-]/g,"").slice(0,24)}.${ext}`:`modul-${t.id}-${S.tpl}.${ext}`;}
+async function offer(filename,blob,previewUrl){
+  if(dl){
+    try{await dl.save({filename,data:blob});toast("ส่งไฟล์ให้บันทึกแล้ว");return;}
+    catch(e){if(e&&e.code==="declined"){toast("ยกเลิกการบันทึก");return;}if(e&&e.code==="rate_limited"){toast("มีหน้าต่างบันทึกเปิดอยู่แล้ว");return;}}
+  }
+  if(!(window.claude&&window.claude.use)){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);toast("ดาวน์โหลดแล้ว");return;}
+  const fb=$("#fallback");fb.hidden=false;
+  fb.innerHTML=`<img src="${previewUrl}" alt="ภาพโค้ดสำหรับบันทึก"><p class="hint">คลิกขวาแล้วเลือก “บันทึกรูปภาพ” หรือกดค้างที่ภาพบนมือถือ</p><button class="btn small" type="button" id="fbClose">ปิด</button>`;
+  $("#fbClose").onclick=()=>{fb.hidden=true;fb.innerHTML="";};
+}
+$("#dlPng").onclick=async()=>{
+  if(!cur)return;
+  const px=+S.size;
+  const c=await svgToCanvas(sized(cur.svg,cur.W,cur.H,px),cur.W,cur.H,px,false);
+  c.toBlob(b=>offer(fname("png"),b,c.toDataURL("image/png")),"image/png");
+};
+$("#dlSvg").onclick=()=>{if(!cur)return;const b=new Blob([cur.svg],{type:"image/svg+xml"});offer(fname("svg"),b,"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(cur.svg));};
+$("#copySvg").onclick=()=>{
+  if(!cur)return;
+  navigator.clipboard.writeText(cur.svg).then(()=>toast("คัดลอก SVG แล้ว")).catch(()=>{
+    const ta=document.createElement("textarea");ta.value=cur.svg;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");toast("คัดลอก SVG แล้ว");}catch(e){toast("คัดลอกไม่ได้ในหน้านี้");}ta.remove();});
+};
+
+/* ---------- logo ---------- */
+$("#logoFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{logo={url:rd.result};$("#logoPrev").src=rd.result;$("#logoPrev").hidden=false;$("#logoClear").hidden=false;$("#logoHint").textContent=f.name+" · ECC ถูกตั้งเป็น H";syncControls();update(true);};
+  rd.readAsDataURL(f);e.target.value="";
+};
+$("#logoClear").onclick=()=>{logo=null;$("#logoPrev").hidden=true;$("#logoClear").hidden=true;$("#logoHint").textContent="PNG, JPG หรือ SVG · ระบบจะตั้ง ECC เป็น H ให้อัตโนมัติ";syncControls();update();};
+
+/* ---------- color + misc inputs ---------- */
+for(const k of ["fg","fg2","bg"])$("#c-"+k).oninput=e=>{S[k]=e.target.value;$("#v-"+k).textContent=S[k].toUpperCase();if(k==="fg"&&S.eyeSame){$("#c-eye").value=S.fg;$("#v-eye").textContent=S.fg.toUpperCase();}update();};
+$("#c-eye").oninput=e=>{S.eyeColor=e.target.value;$("#v-eye").textContent=S.eyeColor.toUpperCase();update();};
+$("#transparent").onchange=e=>{S.transparent=e.target.checked;syncControls();update();};
+$("#eyeSame").onchange=e=>{S.eyeSame=e.target.checked;if(!S.eyeSame&&!S.eyeColor)S.eyeColor=S.fg;syncControls();update();};
+$("#quiet").oninput=e=>{const v=+e.target.value;if(T().d1)S.q1=v;else S.quiet=v;$("#v-quiet").textContent=v+" โมดูล";update();};
+$("#h1").oninput=e=>{S.h1=+e.target.value;$("#v-h1").textContent=S.h1+" โมดูล";update();};
+$("#hrt").onchange=e=>{S.hrt=e.target.checked;update();};
+$("#size").onchange=e=>{S.size=e.target.value;persist();};
+$("#themeBtn").onclick=()=>{S.stageDark=!S.stageDark;applyStage();persist();};
+function applyStage(){$("#stage").style.backgroundColor=S.stageDark?"#16181D":"";}
+
+/* ---------- decoder ---------- */
+const drop=$("#drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)decodeFile(f);});
+$("#decFile").onchange=e=>{const f=e.target.files[0];if(f)decodeFile(f);e.target.value="";};
+document.addEventListener("paste",e=>{const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith("image/"));if(it){e.preventDefault();decodeFile(it.getAsFile());}});
+function decodeFile(file){
+  const out=$("#decOut");out.hidden=false;out.innerHTML='<p class="hint">กำลังอ่าน…</p>';
+  const url=URL.createObjectURL(file);const img=new Image();
+  img.onload=()=>{
+    const tries=[1600,900,500];let r=null;
+    for(const max of tries){
+      const sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+      r=window.ZXing?zxDecode(c,["QR_CODE","DATA_MATRIX","AZTEC","PDF_417","EAN_13","EAN_8","UPC_A","CODE_128","CODE_39","ITF","CODABAR"]):null;if(r)break;
+    }
+    URL.revokeObjectURL(url);
+    if(!r){out.innerHTML='<p class="hint" style="color:var(--bad)">ไม่พบโค้ดที่อ่านได้ในรูปนี้ ลองครอปให้โค้ดใหญ่ขึ้นหรือใช้รูปที่คมกว่านี้</p>';return;}
+    const fmt=Object.keys(ZXing.BarcodeFormat).find(k=>ZXing.BarcodeFormat[k]===r.getBarcodeFormat())||"";
+    out.innerHTML=`<div class="label">${esc(fmt.replace("_"," "))}</div><pre>${esc(r.getText())}</pre><div><button class="btn small" type="button" id="useDec">ใช้ข้อความนี้สร้างโค้ดใหม่</button></div>`;
+    $("#useDec").onclick=()=>{if(T().d1){S.type="qrcode";buildTypes();syncControls();}S.tpl="text";S.f.text.text=r.getText();buildTpls();buildFields();update(true);window.scrollTo({top:0,behavior:"smooth"});toast("โหลดข้อความแล้ว");};
+  };
+  img.onerror=()=>{out.innerHTML='<p class="hint" style="color:var(--bad)">เปิดไฟล์รูปนี้ไม่ได้</p>';};
+  img.src=url;
+}
+
+/* ---------- toast ---------- */
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200);}
+
+/* ---------- boot ---------- */
+function boot(){
+  if(!window.bwipjs){$("#art").innerHTML='<p class="err">โหลดตัวเข้ารหัสไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p>';return;}
+  try{SAMPLE=encodeRaw("qrcode","MODUL",{ecc:"L"});}catch(e){}
+  buildTypes();buildTpls();buildFields();if(SAMPLE)buildLooks();syncControls();applyStage();render(true);
+}
+boot();
+})();
+</script>
+
+</body>
+</html>
