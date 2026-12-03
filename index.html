@@ -164,6 +164,42 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100% - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* batch */
+.batch textarea{font-family:var(--f-mono);font-size:13px;min-height:130px}
+.bstat{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.bstat b{color:var(--ink)}
+.bstat .ok{color:var(--ok)} .bstat .bad{color:var(--bad)}
+.berr{margin:0;padding:8px 10px;border-radius:8px;background:var(--bad-soft);font-size:12.5px;max-height:120px;overflow:auto}
+.berr li{margin-left:16px}
+.bactions{display:flex;flex-wrap:wrap;gap:8px}
+.bgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.bcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (max-width:900px){.bgrid{grid-template-columns:minmax(0,1fr)}}
+.lblset{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lblset .f>span{font-size:12px}
+.lblset input{padding:7px 8px}
+.prevwrap{border:1px solid var(--line);border-radius:10px;background:var(--sunk);padding:10px;overflow:hidden}
+.prevwrap .pg{transform-origin:0 0;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.bprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+/* label sheet (print + preview) */
+.pg{position:relative;width:210mm;height:297mm;background:#fff;color:#000;overflow:hidden}
+.pg .lbl{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1.8mm;overflow:hidden}
+.pg .lbl.guide{outline:.2mm dashed #c8ccd4;outline-offset:-.1mm}
+.pg .lbl .cd{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.pg .lbl .cd svg{width:100%;height:100%;display:block}
+.pg .lbl .cap{flex:none;max-width:100%;font:500 8pt/1.2 var(--f-body);text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+#printSheet{display:none}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;padding:0!important;margin:0!important}
+  body>.wrap,.toast{display:none!important}
+  #printSheet{display:block}
+  #printSheet .pg{break-after:page;page-break-after:always}
+  #printSheet .pg:last-child{break-after:auto;page-break-after:auto}
+  #printSheet .lbl.guide{outline:none}
+}
+@media (max-width:560px){.lblset{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -175,7 +211,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
       <svg class="logo-mark" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="var(--ink)"/><g fill="var(--panel)"><rect x="1" y="1" width="3" height="3" rx=".8"/><rect x="6" y="1" width="3" height="3" rx=".8"/><rect x="1" y="6" width="3" height="3" rx=".8"/><circle cx="7" cy="7" r=".7"/><circle cx="8.5" cy="8.5" r=".5"/><circle cx="5" cy="5" r=".6"/></g><circle cx="7.5" cy="5" r=".55" fill="var(--accent)"/></svg>
       <h1>Modul<span>.</span></h1>
     </div>
-    <p class="tag">สตูดิโอสร้างโค้ด 2 มิติ 7 ชนิดและบาร์โค้ดเส้น 7 ชนิด ปรับรูปทรงและสีได้ แล้วระบบจะลองสแกนให้ทุกครั้งว่ายังอ่านได้จริง</p>
+    <p class="tag">สตูดิโอสร้างโค้ด 2 มิติ 7 ชนิดและบาร์โค้ดเส้น 7 ชนิด ปรับรูปทรงและสีได้ แล้วระบบจะลองสแกนให้ทุกครั้งว่ายังอ่านได้จริง สร้างทีละหลายรายการและพิมพ์ป้ายลงกระดาษ A4 ได้</p>
   </header>
 
   <main class="app">
@@ -281,8 +317,63 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
       </div>
     </section>
   </main>
+
+  <section class="card batch" id="batch" aria-label="สร้างหลายรายการ">
+    <div class="sec-h"><h2>สร้างหลายรายการ</h2><small id="bType"></small></div>
+    <div class="bgrid"><div class="bcol">
+    <p class="hint">วางข้อมูลบรรทัดละ 1 โค้ด หรือคัดลอก 2 คอลัมน์จาก Excel (คอลัมน์แรก = ข้อมูลในโค้ด, คอลัมน์ที่สอง = ข้อความใต้ป้าย) ใช้ชนิดโค้ดและสไตล์เดียวกับด้านบน</p>
+    <textarea id="bText" spellcheck="false" placeholder="PART-0001&#9;Bracket L&#10;PART-0002&#9;Bracket R&#10;PART-0003"></textarea>
+    <div class="bactions">
+      <label class="btn small" for="bFile">เปิดไฟล์ CSV / TXT</label>
+      <input type="file" id="bFile" accept=".csv,.txt,text/plain,text/csv" hidden>
+      <button class="btn small" type="button" id="bSample">ใส่ตัวอย่าง</button>
+      <button class="btn small" type="button" id="bClear">ล้าง</button>
+    </div>
+    <div class="bstat" id="bStat"></div>
+    <ul class="berr" id="bErr" hidden></ul>
+    <div class="bprog" id="bProg" hidden><i></i></div>
+
+    <div class="label">ไฟล์รูปแยกทีละโค้ด</div>
+    <div class="bactions">
+      <button class="btn" type="button" id="bZipPng">ZIP · PNG</button>
+      <button class="btn" type="button" id="bZipSvg">ZIP · SVG</button>
+      <button class="btn" type="button" id="bCheck">ตรวจสแกนทุกรายการ</button>
+    </div>
+
+    </div><div class="bcol">
+    <div class="label">พิมพ์ป้ายบนกระดาษ A4</div>
+    <label class="f"><span>แบบกระดาษสติกเกอร์</span>
+      <select id="bSheet"></select>
+    </label>
+    <div class="lblset" id="bCustom" hidden>
+      <label class="f"><span>คอลัมน์</span><input type="number" min="1" max="10" data-lc="cols"></label>
+      <label class="f"><span>แถว</span><input type="number" min="1" max="30" data-lc="rows"></label>
+      <label class="f"><span>กว้างดวง (มม.)</span><input type="number" step="0.1" data-lc="w"></label>
+      <label class="f"><span>สูงดวง (มม.)</span><input type="number" step="0.1" data-lc="h"></label>
+      <label class="f"><span>ขอบบน (มม.)</span><input type="number" step="0.1" data-lc="mt"></label>
+      <label class="f"><span>ขอบซ้าย (มม.)</span><input type="number" step="0.1" data-lc="ml"></label>
+      <label class="f"><span>ช่องห่างแนวนอน</span><input type="number" step="0.1" data-lc="gx"></label>
+      <label class="f"><span>ช่องห่างแนวตั้ง</span><input type="number" step="0.1" data-lc="gy"></label>
+    </div>
+    <div class="lblset">
+      <label class="f"><span>เริ่มที่ดวงที่</span><input type="number" min="1" id="bStart"></label>
+      <label class="f"><span>พิมพ์รายการละ (ดวง)</span><input type="number" min="1" max="100" id="bCopies"></label>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="bCap"> ข้อความใต้โค้ด</label>
+      <label class="check"><input type="checkbox" id="bGuide"> เส้นขอบดวง (ตัวอย่างเท่านั้น)</label>
+    </div>
+    <div class="prevwrap" id="bPrev"></div>
+    <div class="bactions">
+      <button class="btn primary" type="button" id="bPrint">พิมพ์ / บันทึก PDF</button>
+      <span class="hint" id="bPages" style="align-self:center"></span>
+    </div>
+    <p class="hint">ตอนพิมพ์ ตั้งขนาดกระดาษ A4 และสเกล 100% (ไม่ย่อให้พอดีหน้า) ป้ายจะตรงช่องสติกเกอร์</p>
+  </div></div>
+  </section>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="printSheet" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bwip-js@4.5.1/dist/bwip-js-min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -661,6 +752,7 @@ function update(pop){
   clearTimeout(timer);
   timer=setTimeout(()=>render(pop),90);
   persist();
+  if(typeof bSchedule==="function")bSchedule();
 }
 
 function contrastHint(){
@@ -876,6 +968,226 @@ function decodeFile(file){
   img.src=url;
 }
 
+/* ---------- batch: many codes, ZIP, A4 label sheets ---------- */
+const SHEETS=[
+  {id:"a4-3x8",name:"A4 · 24 ดวง (3×8) 70×37 มม.",cols:3,rows:8,w:70,h:37,mt:0.5,ml:0,gx:0,gy:0},
+  {id:"a4-3x7",name:"A4 · 21 ดวง (3×7) 63.5×38.1 มม.",cols:3,rows:7,w:63.5,h:38.1,mt:15.15,ml:7.2,gx:2.5,gy:0},
+  {id:"a4-2x7",name:"A4 · 14 ดวง (2×7) 99.1×38.1 มม.",cols:2,rows:7,w:99.1,h:38.1,mt:15.15,ml:4.65,gx:2.5,gy:0},
+  {id:"a4-4x10",name:"A4 · 40 ดวง (4×10) 52.5×29.7 มม.",cols:4,rows:10,w:52.5,h:29.7,mt:0,ml:0,gx:0,gy:0},
+  {id:"a4-5x13",name:"A4 · 65 ดวง (5×13) 38.1×21.2 มม.",cols:5,rows:13,w:38.1,h:21.2,mt:10.7,ml:4.65,gx:2.5,gy:0},
+  {id:"a4-2x4",name:"A4 · 8 ดวง (2×4) 105×74 มม.",cols:2,rows:4,w:105,h:74,mt:0,ml:0,gx:0,gy:0},
+  {id:"a4-1x1",name:"A4 · เต็มแผ่น 1 ดวง",cols:1,rows:1,w:190,h:277,mt:10,ml:10,gx:0,gy:0},
+  {id:"custom",name:"กำหนดเอง"}
+];
+const BMAX=1000;
+const BDEF={text:"",sheet:"a4-3x8",custom:{cols:3,rows:8,w:70,h:37,mt:0.5,ml:0,gx:0,gy:0},start:1,copies:1,cap:true,guide:true};
+S.batch=Object.assign({},BDEF,S.batch||{});S.batch.custom=Object.assign({},BDEF.custom,S.batch.custom||{});
+let bItems=[],bTimer=null,bBusy=false;
+
+function bParse(){
+  const lines=String(S.batch.text||"").replace(/\r/g,"").split("\n");
+  const out=[];
+  for(let i=0;i<lines.length&&out.length<BMAX;i++){
+    let ln=lines[i];if(!ln.trim())continue;
+    let code=ln,label="";
+    const tab=ln.indexOf("\t");
+    if(tab>=0){code=ln.slice(0,tab);label=ln.slice(tab+1).split("\t")[0];}
+    else if(/\.csv$/i.test(S.batch.src||"")&&ln.includes(",")){const c=csvRow(ln);code=c[0];label=c[1]||"";}
+    out.push({line:i+1,raw:code.trim(),label:label.trim()});
+  }
+  return out;
+}
+function csvRow(ln){const r=[];let cur="",q=false;for(let i=0;i<ln.length;i++){const ch=ln[i];if(q){if(ch==='"'){if(ln[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else if(ch==='"')q=true;else if(ch===","){r.push(cur);cur="";}else cur+=ch;}r.push(cur);return r;}
+
+function bBuild(it){
+  const t=T();
+  try{
+    if(t.d1){
+      const p=d1Prep(t,it.raw);
+      if(!p.text)return Object.assign(it,{err:p.err||"ว่าง"});
+      const m=encode1D(t,p.text),o=buildSVG1D(m,S,t,p.text);
+      return Object.assign(it,{t,text:p.text,svg:o.svg,W:o.W,H:o.H,err:null});
+    }
+    const m=encodeRaw(t.id,it.raw,{ecc:logo&&t.logo?"H":S.ecc});
+    return Object.assign(it,{t,text:it.raw,svg:buildSVG(m,S,logo,t),W:m.w+2*S.quiet,H:m.h+2*S.quiet,err:null});
+  }catch(e){
+    return Object.assign(it,{err:String(e.message||e).replace(/^bwipp\.\w+#\d+:\s*/,"")||"สร้างไม่ได้"});
+  }
+}
+
+function bRefresh(){
+  const t=T();
+  $("#bType").textContent=t.name+" · สไตล์ปัจจุบัน";
+  bItems=bParse().map(bBuild);
+  const ok=bItems.filter(x=>!x.err),bad=bItems.filter(x=>x.err);
+  const total=String(S.batch.text||"").split("\n").filter(l=>l.trim()).length;
+  $("#bStat").innerHTML=bItems.length?
+    `<span><b>${bItems.length}</b> รายการ</span><span class="ok">สร้างได้ <b>${ok.length}</b></span>`+(bad.length?`<span class="bad">มีปัญหา <b>${bad.length}</b></span>`:"")+(total>BMAX?`<span class="bad">ใช้ได้สูงสุด ${BMAX} รายการ</span>`:""):
+    `<span>ยังไม่มีข้อมูล</span>`;
+  const be=$("#bErr");
+  be.hidden=!bad.length;
+  be.innerHTML=bad.slice(0,50).map(x=>`<li>บรรทัด ${x.line} “${esc(x.raw.slice(0,40))}”: ${esc(x.err)}</li>`).join("")+(bad.length>50?`<li>…และอีก ${bad.length-50} รายการ</li>`:"");
+  ["#bZipPng","#bZipSvg","#bCheck","#bPrint"].forEach(id=>$(id).disabled=!ok.length||bBusy);
+  bSheetRender();
+}
+function bSchedule(){clearTimeout(bTimer);bTimer=setTimeout(bRefresh,250);}
+
+function sheetSpec(){
+  const b=S.batch;
+  if(b.sheet==="custom"){const c=b.custom;return{cols:Math.max(1,Math.min(10,+c.cols||1)),rows:Math.max(1,Math.min(30,+c.rows||1)),w:+c.w||10,h:+c.h||10,mt:+c.mt||0,ml:+c.ml||0,gx:+c.gx||0,gy:+c.gy||0};}
+  return SHEETS.find(x=>x.id===b.sheet)||SHEETS[0];
+}
+function sheetPages(guide){
+  const sp=sheetSpec(),per=sp.cols*sp.rows;
+  const copies=Math.max(1,Math.min(100,parseInt(S.batch.copies)||1));
+  const start=Math.max(1,Math.min(per,parseInt(S.batch.start)||1))-1;
+  const list=[];
+  bItems.filter(x=>!x.err).forEach(x=>{for(let c=0;c<copies;c++)list.push(x);});
+  const pre=guide?"pv":"pr";let gi=0;
+  // each inline SVG needs its own gradient id: a shared id would point at a copy that is hidden when printing
+  const own=svg=>{const id=pre+(gi++);return svg.replace(/id="mg"/g,`id="mg${id}"`).replace(/url\(#mg\)/g,`url(#mg${id})`);};
+  const pages=[];let slot=start,page=[];
+  list.forEach(x=>{page.push({slot,x});slot++;if(slot>=per){pages.push(page);page=[];slot=0;}});
+  if(page.length||!pages.length)pages.push(page);
+  const html=pages.map(pg=>`<div class="pg">`+pg.map(({slot,x})=>{
+    const c=slot%sp.cols,r=Math.floor(slot/sp.cols);
+    const L=sp.ml+c*(sp.w+sp.gx),Tp=sp.mt+r*(sp.h+sp.gy);
+    const cap=S.batch.cap?(x.label||(x.t.d1&&S.hrt?"":x.text)):"";
+    return `<div class="lbl${guide&&S.batch.guide?" guide":""}" style="left:${N(L)}mm;top:${N(Tp)}mm;width:${N(sp.w)}mm;height:${N(sp.h)}mm"><div class="cd">${own(x.svg)}</div>${cap?`<div class="cap">${esc(cap)}</div>`:""}</div>`;
+  }).join("")+(guide&&S.batch.guide?bEmptyGuides(sp,pg):"")+`</div>`);
+  return{html,count:pages.length,labels:list.length};
+}
+function bEmptyGuides(sp,pg){
+  const used=new Set(pg.map(p=>p.slot));let h="";
+  for(let i=0;i<sp.cols*sp.rows;i++){if(used.has(i))continue;const c=i%sp.cols,r=Math.floor(i/sp.cols);
+    h+=`<div class="lbl guide" style="left:${N(sp.ml+c*(sp.w+sp.gx))}mm;top:${N(sp.mt+r*(sp.h+sp.gy))}mm;width:${N(sp.w)}mm;height:${N(sp.h)}mm"></div>`;}
+  return h;
+}
+function bSheetRender(){
+  const b=S.batch;
+  $("#bSheet").value=b.sheet;$("#bCustom").hidden=b.sheet!=="custom";
+  document.querySelectorAll("[data-lc]").forEach(i=>{if(document.activeElement!==i)i.value=b.custom[i.dataset.lc];});
+  const sp=sheetSpec();$("#bStart").max=sp.cols*sp.rows;
+  if(document.activeElement!==$("#bStart"))$("#bStart").value=b.start;
+  if(document.activeElement!==$("#bCopies"))$("#bCopies").value=b.copies;
+  $("#bCap").checked=b.cap;$("#bGuide").checked=b.guide;
+  const r=sheetPages(true);
+  // preview: first page only, scaled to fit
+  const wrap=$("#bPrev");
+  wrap.innerHTML=r.html[0];
+  bFitPreview();
+  $("#bPages").textContent=r.labels?`${r.labels} ดวง · ${r.count} หน้า`:"";
+}
+function bFitPreview(){
+  const wrap=$("#bPrev"),pg=wrap.querySelector(".pg");if(!pg)return;
+  const k=Math.min(1,(wrap.clientWidth-20)/pg.offsetWidth);
+  pg.style.transform=`scale(${k})`;wrap.style.height=Math.ceil(pg.offsetHeight*k+20)+"px";
+}
+window.addEventListener("resize",()=>bFitPreview());
+
+function bSetBusy(on,frac){
+  bBusy=on;$("#bProg").hidden=!on;$("#bProg i").style.width=((frac||0)*100).toFixed(1)+"%";
+  ["#bZipPng","#bZipSvg","#bCheck","#bPrint"].forEach(id=>$(id).disabled=on||!bItems.some(x=>!x.err));
+}
+function bName(x,i,ext,used){
+  let base=String(x.text||x.raw).replace(/[\\/:*?"<>|\s]+/g,"_").replace(/^\.+/,"").slice(0,60)||"code";
+  let n=String(i+1).padStart(String(bItems.length).length,"0")+"_"+base;
+  while(used.has(n+"."+ext))n+="_";used.add(n+"."+ext);return n+"."+ext;
+}
+let jszipP=null;
+function loadJSZip(){
+  if(window.JSZip)return Promise.resolve(window.JSZip);
+  if(!jszipP)jszipP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";sc.onload=()=>res(window.JSZip);sc.onerror=()=>{jszipP=null;rej(new Error("โหลด JSZip ไม่สำเร็จ"));};document.head.appendChild(sc);});
+  return jszipP;
+}
+async function bZip(kind){
+  const ok=bItems.filter(x=>!x.err);if(!ok.length||bBusy)return;
+  bSetBusy(true,0);
+  try{
+    const JSZip=await loadJSZip();const zip=new JSZip(),used=new Set(),px=+S.size;
+    for(let i=0;i<ok.length;i++){
+      const x=ok[i];
+      if(kind==="svg")zip.file(bName(x,i,"svg",used),x.svg);
+      else{
+        const c=await svgToCanvas(sized(x.svg,x.W,x.H,px),x.W,x.H,px,false);
+        const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+        zip.file(bName(x,i,"png",used),blob);
+      }
+      if(i%5===0){bSetBusy(true,(i+1)/ok.length);await new Promise(r=>setTimeout(r,0));}
+    }
+    zip.file("รายการ.csv","﻿ไฟล์,ข้อมูล,ข้อความ\n"+ok.map((x,i)=>[[...used][i],x.text,x.label].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n"));
+    const blob=await zip.generateAsync({type:"blob"});
+    await offer(`modul-${T().id}-${ok.length}.zip`,blob,null);
+  }catch(e){toast(String(e.message||e));}
+  bSetBusy(false);
+}
+function scanOne(x){
+  return svgToCanvas(sized(x.svg,x.W,x.H,900),x.W,x.H,900,true).then(c=>{
+    const r=zxDecode(c,[x.t.zx]);if(!r)return false;
+    let got=r.getText();
+    if(got!==x.text)got=got.replace(/^[\x00-\x08\x0e-\x1f]+/,"");
+    if(x.t.id==="codabar")got=got.replace(/^[A-D]/i,"").replace(/[A-D]$/i,"");
+    for(let i=0;i<3&&got!==x.text;i++){const g=reUtf8(got);if(g==null)break;got=g;}
+    return got===x.text;
+  }).catch(()=>false);
+}
+async function bCheckAll(){
+  const ok=bItems.filter(x=>!x.err);if(!ok.length||bBusy)return;
+  const t=T();
+  if(!t.zx||!window.ZXing){toast(`ไม่มีตัวตรวจสแกนสำหรับ ${t.name} ในเบราว์เซอร์`);return;}
+  bSetBusy(true,0);const fail=[];
+  for(let i=0;i<ok.length;i++){
+    if(!(await scanOne(ok[i])))fail.push(ok[i]);
+    if(i%3===0){bSetBusy(true,(i+1)/ok.length);await new Promise(r=>setTimeout(r,0));}
+  }
+  bSetBusy(false);
+  const st=$("#bStat");
+  st.insertAdjacentHTML("beforeend",fail.length?`<span class="bad">สแกนไม่ผ่าน <b>${fail.length}</b></span>`:`<span class="ok">สแกนผ่านครบ <b>${ok.length}</b> รายการ</span>`);
+  if(fail.length){const be=$("#bErr");be.hidden=false;be.insertAdjacentHTML("afterbegin",fail.slice(0,30).map(x=>`<li>บรรทัด ${x.line} “${esc(x.raw.slice(0,40))}”: สแกนไม่ผ่าน ลองสไตล์ “คลาสสิก” หรือเพิ่มความต่างของสี</li>`).join(""));}
+  toast(fail.length?`สแกนไม่ผ่าน ${fail.length} จาก ${ok.length}`:`สแกนผ่านครบ ${ok.length} รายการ`);
+}
+function bPrint(){
+  if(!bItems.some(x=>!x.err))return;
+  const r=sheetPages(false);
+  $("#printSheet").innerHTML=r.html.join("");
+  setTimeout(()=>{window.print();},50);
+}
+window.addEventListener("afterprint",()=>{$("#printSheet").innerHTML="";});
+
+// wiring
+$("#bSheet").innerHTML=SHEETS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("");
+$("#bText").value=S.batch.text;
+$("#bText").oninput=e=>{S.batch.text=e.target.value;S.batch.src="";persist();bSchedule();};
+$("#bFile").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{let t=String(rd.result).replace(/^﻿/,"");S.batch.src=f.name;
+    if(/\.csv$/i.test(f.name))t=t.replace(/\r/g,"").split("\n").map(l=>{if(!l.trim())return"";const c=csvRow(l);return c[0]+(c[1]?"\t"+c[1]:"");}).join("\n");
+    S.batch.text=t;$("#bText").value=t;persist();bRefresh();toast("เปิด "+f.name+" แล้ว");};
+  rd.readAsText(f);e.target.value="";
+};
+$("#bSample").onclick=()=>{
+  const t=T();let s;
+  if(t.d1&&t.d1.gtin){const base=t.d1.def;s=[0,1,2,3,4,5].map(i=>{const v=String(+base.slice(-3)+i).padStart(3,"0");return base.slice(0,-3)+v+"\tสินค้า "+(i+1);}).join("\n");}
+  else if(t.id==="codabar")s=["40156\tเล่ม 1","40157\tเล่ม 2","40158\tเล่ม 3"].join("\n");
+  else s=["PART-0001\tBracket L","PART-0002\tBracket R","PART-0003\tBolt M8","PART-0004\tWasher 8mm","PART-0005\tNut M8","PART-0006\tClip"].join("\n");
+  S.batch.text=s;$("#bText").value=s;persist();bRefresh();
+};
+$("#bClear").onclick=()=>{S.batch.text="";$("#bText").value="";persist();bRefresh();$("#bText").focus();};
+$("#bSheet").onchange=e=>{
+  const v=e.target.value;
+  if(v==="custom"&&S.batch.sheet!=="custom"){const cur=SHEETS.find(x=>x.id===S.batch.sheet);if(cur)S.batch.custom={cols:cur.cols,rows:cur.rows,w:cur.w,h:cur.h,mt:cur.mt,ml:cur.ml,gx:cur.gx,gy:cur.gy};}
+  S.batch.sheet=v;persist();bSheetRender();};
+$("#bCustom").oninput=e=>{const k=e.target.dataset.lc;if(!k)return;S.batch.custom[k]=e.target.value;persist();bSheetRender();};
+$("#bStart").oninput=e=>{S.batch.start=e.target.value;persist();bSheetRender();};
+$("#bCopies").oninput=e=>{S.batch.copies=e.target.value;persist();bSheetRender();};
+$("#bCap").onchange=e=>{S.batch.cap=e.target.checked;persist();bSheetRender();};
+$("#bGuide").onchange=e=>{S.batch.guide=e.target.checked;persist();bSheetRender();};
+$("#bZipPng").onclick=()=>bZip("png");
+$("#bZipSvg").onclick=()=>bZip("svg");
+$("#bCheck").onclick=bCheckAll;
+$("#bPrint").onclick=bPrint;
+
 /* ---------- toast ---------- */
 let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200);}
 
@@ -883,7 +1195,7 @@ let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("sh
 function boot(){
   if(!window.bwipjs){$("#art").innerHTML='<p class="err">โหลดตัวเข้ารหัสไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p>';return;}
   try{SAMPLE=encodeRaw("qrcode","MODUL",{ecc:"L"});}catch(e){}
-  buildTypes();buildTpls();buildFields();if(SAMPLE)buildLooks();syncControls();applyStage();render(true);
+  buildTypes();buildTpls();buildFields();if(SAMPLE)buildLooks();syncControls();applyStage();render(true);bRefresh();
 }
 boot();
 })();
