@@ -185,6 +185,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 /* label sheet (print + preview) */
 .pg{position:relative;width:210mm;height:297mm;background:#fff;color:#000;overflow:hidden}
 .pg .lbl{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:1.8mm;overflow:hidden}
+.pg .lbl.wh{padding:0}
+.pg .lbl.wh .cd svg{width:100%;height:100%}
 .pg .lbl.guide{outline:.2mm dashed #c8ccd4;outline-offset:-.1mm}
 .pg .lbl .cd{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
 .pg .lbl .cd svg{width:100%;height:100%;display:block}
@@ -211,7 +213,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
       <svg class="logo-mark" viewBox="0 0 10 10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="var(--ink)"/><g fill="var(--panel)"><rect x="1" y="1" width="3" height="3" rx=".8"/><rect x="6" y="1" width="3" height="3" rx=".8"/><rect x="1" y="6" width="3" height="3" rx=".8"/><circle cx="7" cy="7" r=".7"/><circle cx="8.5" cy="8.5" r=".5"/><circle cx="5" cy="5" r=".6"/></g><circle cx="7.5" cy="5" r=".55" fill="var(--accent)"/></svg>
       <h1>Modul<span>.</span></h1>
     </div>
-    <p class="tag">สตูดิโอสร้างโค้ด 2 มิติ 7 ชนิดและบาร์โค้ดเส้น 7 ชนิด ปรับรูปทรงและสีได้ แล้วระบบจะลองสแกนให้ทุกครั้งว่ายังอ่านได้จริง สร้างทีละหลายรายการและพิมพ์ป้ายลงกระดาษ A4 ได้</p>
+    <p class="tag">สตูดิโอสร้างโค้ด 2 มิติ 7 ชนิดและบาร์โค้ดเส้น 7 ชนิด ปรับรูปทรง สี กรอบ และโลโก้ได้ แล้วระบบจะลองสแกนให้ทุกครั้งว่ายังอ่านได้จริง สร้างทีละหลายรายการ พิมพ์ป้ายหรือฉลากคลังสินค้าลงกระดาษ A4 ได้</p>
   </header>
 
   <main class="app">
@@ -278,13 +280,26 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
 
         <div id="logoBlock" class="f">
           <span>โลโก้กลางโค้ด</span>
-          <div class="logo-drop">
+          <div class="chips" id="logos"></div>
+          <div class="logo-drop" id="logoDrop" hidden>
             <img id="logoPrev" alt="" hidden>
-            <div style="flex:1;min-width:0"><p class="hint" id="logoHint">PNG, JPG หรือ SVG · ระบบจะตั้ง ECC เป็น H ให้อัตโนมัติ</p></div>
+            <div style="flex:1;min-width:0"><p class="hint" id="logoHint">เลือกรูป PNG, JPG หรือ SVG</p></div>
             <label class="btn small" for="logoFile">เลือกไฟล์</label>
             <input type="file" id="logoFile" accept="image/*" hidden>
             <button class="btn small" id="logoClear" type="button" hidden>เอาออก</button>
           </div>
+          <p class="hint" id="logoNote" hidden>มีโลโก้แล้ว ระบบตั้ง ECC เป็น H ให้อัตโนมัติ เพื่อให้ยังสแกนได้แม้กลางโค้ดถูกบัง</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-h"><h2>กรอบและข้อความ</h2><small>ใช้ได้กับทุกชนิดโค้ด</small></div>
+        <div class="chips" id="frames"></div>
+        <div class="fields" id="frameOpts">
+          <label class="f"><span>ข้อความบนกรอบ (ยาวได้ 200 ตัวอักษร กด Enter เพื่อขึ้นบรรทัดใหม่)</span>
+            <textarea id="frameText" rows="2" maxlength="200" style="min-height:60px"></textarea></label>
+          <label class="color" style="max-width:220px"><input type="color" id="c-frame"><span>สีกรอบ<code id="v-frame"></code></span></label>
+          <p class="hint">ตอนสร้างหลายรายการ ถ้ามีคอลัมน์ที่สอง ข้อความในคอลัมน์นั้นจะขึ้นบนกรอบของแต่ละป้ายแทน</p>
         </div>
       </div>
     </section>
@@ -321,7 +336,13 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
   <section class="card batch" id="batch" aria-label="สร้างหลายรายการ">
     <div class="sec-h"><h2>สร้างหลายรายการ</h2><small id="bType"></small></div>
     <div class="bgrid"><div class="bcol">
-    <p class="hint">วางข้อมูลบรรทัดละ 1 โค้ด หรือคัดลอก 2 คอลัมน์จาก Excel (คอลัมน์แรก = ข้อมูลในโค้ด, คอลัมน์ที่สอง = ข้อความใต้ป้าย) ใช้ชนิดโค้ดและสไตล์เดียวกับด้านบน</p>
+    <div class="f"><span>รูปแบบป้าย</span><div class="chips" id="bModes"></div></div>
+    <p class="hint" id="bHint"></p>
+    <div class="fields" id="bWh" hidden>
+      <label class="f"><span>ข้อมูลใน QR (ใช้ {part} {name} {qty} {loc} แทนข้อมูลแต่ละคอลัมน์)</span>
+        <input type="text" id="bQrTpl" spellcheck="false" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="bWhBar"> บาร์โค้ด Code 128 ของ Part No. ใต้ข้อความ</label>
+    </div>
     <textarea id="bText" spellcheck="false" placeholder="PART-0001&#9;Bracket L&#10;PART-0002&#9;Bracket R&#10;PART-0003"></textarea>
     <div class="bactions">
       <label class="btn small" for="bFile">เปิดไฟล์ CSV / TXT</label>
@@ -360,7 +381,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--accent);outline-
       <label class="f"><span>พิมพ์รายการละ (ดวง)</span><input type="number" min="1" max="100" id="bCopies"></label>
     </div>
     <div class="row">
-      <label class="check"><input type="checkbox" id="bCap"> ข้อความใต้โค้ด</label>
+      <label class="check" id="bCapWrap"><input type="checkbox" id="bCap"> ข้อความใต้โค้ด</label>
       <label class="check"><input type="checkbox" id="bGuide"> เส้นขอบดวง (ตัวอย่างเท่านั้น)</label>
     </div>
     <div class="prevwrap" id="bPrev"></div>
@@ -468,12 +489,14 @@ function promptpay(id,amount){
 }
 
 /* ---------- state ---------- */
-const DEF={type:"qrcode",tpl:"url",f:{},shape:"rounded",eye:"rounded",grad:"linear",fg:"#0077B6",fg2:"#6A1BD8",bg:"#F3F6FF",eyeColor:"#12151C",eyeSame:true,transparent:false,quiet:4,ecc:"M",size:"1024",stageDark:false,q1:10,h1:60,hrt:true,f1:{}};
+const DEF={type:"qrcode",tpl:"url",f:{},shape:"rounded",eye:"rounded",grad:"linear",fg:"#0077B6",fg2:"#6A1BD8",bg:"#F3F6FF",eyeColor:"#12151C",eyeSame:true,transparent:false,quiet:4,ecc:"M",size:"1024",stageDark:false,q1:10,h1:60,hrt:true,f1:{},frame:"none",frameText:"SCAN ME",frameColor:"#111111",logoKind:"none"};
 let S=Object.assign({},DEF);
 try{const saved=JSON.parse(localStorage.getItem("modul-state")||"null");if(saved)S=Object.assign(S,saved);}catch(e){}
 for(const k in TPLS){S.f[k]=Object.assign(Object.fromEntries(TPLS[k].fields.map(x=>[x.k,x.def])),S.f[k]||{});}
 S.f1=Object.assign(Object.fromEntries(TYPES.filter(t=>t.d1).map(t=>[t.id,t.d1.def])),S.f1||{});
-let logo=null; // {url, w, h}
+let logo=null; // {url} for an uploaded image or {vec:kind} for a built-in icon
+if(S.logoKind==="upload")S.logoKind="none";
+if(S.logoKind&&S.logoKind!=="none")logo={vec:S.logoKind};
 const persist=()=>{try{localStorage.setItem("modul-state",JSON.stringify(S));}catch(e){}};
 const T=()=>TYPES.find(t=>t.id===S.type)||TYPES[0];
 
@@ -733,12 +756,117 @@ function buildSVG(m,st,lg,t,pxSize){
   if(lbox&&lg){
     const X=lbox.x+q,Y=lbox.y+q,k=lbox.k;
     body+=`<path d="${rr(X+.3,Y+.3,k-.6,k-.6,1.2)}" fill="${st.transparent?"#ffffff":st.bg}"/>`;
-    body+=`<image href="${lg.url}" x="${X+.9}" y="${Y+.9}" width="${k-1.8}" height="${k-1.8}" preserveAspectRatio="xMidYMid meet"/>`;
+    if(lg.vec)body+=`<svg x="${X+1.1}" y="${Y+1.1}" width="${k-2.2}" height="${k-2.2}" viewBox="0 0 100 100" overflow="visible">${logoVector(lg.vec,st.fg)}</svg>`;
+    else body+=`<image href="${lg.url}" x="${X+.9}" y="${Y+.9}" width="${k-1.8}" height="${k-1.8}" preserveAspectRatio="xMidYMid meet"/>`;
   }
   return body+"</svg>";
 }
 // a fixed 25x25 QR used for style swatches
 let SAMPLE=null;
+
+/* ---------- text measuring (Thai-aware wrapping) ---------- */
+const TXT_FONT='"IBM Plex Sans Thai","Noto Sans Thai",Tahoma,sans-serif';
+const TXT_FONT_SVG="IBM Plex Sans Thai, Noto Sans Thai, Tahoma, sans-serif";
+const mctx=document.createElement("canvas").getContext("2d");
+const hasSeg=typeof Intl!=="undefined"&&typeof Intl.Segmenter==="function";
+const wordSeg=hasSeg?new Intl.Segmenter("th",{granularity:"word"}):null;
+const charSeg=hasSeg?new Intl.Segmenter("th",{granularity:"grapheme"}):null;
+const splitChars=t=>charSeg?Array.from(charSeg.segment(t),x=>x.segment):Array.from(t);
+// measure at 20x and scale back, so tiny SVG units (modules, mm) still measure precisely
+function textW(t,size,weight){mctx.font=`${weight||700} ${size*20}px ${TXT_FONT}`;return mctx.measureText(t).width/20;}
+// break into lines no wider than maxW; Thai has no spaces, so words come from Intl.Segmenter
+function wrapText(text,maxW,size,weight){
+  const fits=t=>textW(t,size,weight)<=maxW,out=[];
+  for(const para of String(text).split(/\r?\n/)){
+    const words=wordSeg?Array.from(wordSeg.segment(para),x=>x.segment):para.split(/(\s+)/);
+    let cur="";
+    for(const w of words){
+      if(fits(cur+w)){cur+=w;continue;}
+      if(cur.trim())out.push(cur.trim());
+      cur="";const piece=w.replace(/^\s+/,"");
+      if(fits(piece)){cur=piece;continue;}
+      for(const ch of splitChars(piece)){if(fits(cur+ch))cur+=ch;else{if(cur)out.push(cur);cur=ch;}}
+    }
+    if(cur.trim())out.push(cur.trim());
+  }
+  return out;
+}
+// font size + line breaks: shrink a little to stay on one line, otherwise wrap (max 6 lines)
+function textBlock(txt,maxW,base,minSize){
+  if(!txt||!String(txt).trim())return null;
+  let size=Math.max(minSize,base),lines=wrapText(txt,maxW,size);
+  while(lines.length>1&&size>base*.72&&size>minSize){size*=.96;lines=wrapText(txt,maxW,size);}
+  while(lines.length>6&&size>minSize){size*=.96;lines=wrapText(txt,maxW,size);}
+  const lh=size*1.32;
+  return{size,lines,lh,h:lines.length*lh};
+}
+// largest size (up to max) that keeps one line within maxW
+function fitOne(t,maxW,max,weight){if(!t)return max;const w=textW(t,max,weight);return w<=maxW?max:max*maxW/w;}
+function svgText(x,y,size,weight,fill,t,anchor){return `<text x="${N(x)}" y="${N(y)}" text-anchor="${anchor||"middle"}" dominant-baseline="central" font-family="${TXT_FONT_SVG}" font-weight="${weight}" font-size="${N(size)}" fill="${fill}">${esc(t)}</text>`;}
+function onColor(hex){return lum(hex)>.45?"#111111":"#ffffff";}
+
+/* ---------- frames around the code ---------- */
+const FRAMES=[{id:"none",name:"ไม่มี"},{id:"bar",name:"แถบล่าง"},{id:"top",name:"แถบบน"},{id:"bubble",name:"กล่องคำพูด"},{id:"pointer",name:"ป้ายชี้"},{id:"caption",name:"ข้อความใต้"},{id:"brackets",name:"มุมกรอบ"}];
+// wrap a finished code SVG (viewBox 0 0 W H, no width/height) in a frame with text; returns the new SVG and size
+function frameWrap(svg,W,H,st,txt){
+  const kind=st.frame||"none";
+  if(kind==="none")return{svg,W,H,framed:false};
+  const R=Math.min(W,H*1.25),F=st.frameColor||"#111111",bg=st.transparent?"none":st.bg,tc=onColor(F);
+  const b=R*.045,r=R*.08,hb=R*.2,ph=R*.07,g=R*.03,ri=Math.max(0,r-b);
+  const tb=textBlock(txt,W*.86,hb*.5,R*.034);
+  const ht=tb?Math.max(hb,tb.h+tb.size*.9):hb;
+  const label=(cx,cy,color)=>!tb?"":tb.lines.map((l,i)=>svgText(cx,cy-tb.h/2+tb.lh*(i+.5),tb.size,700,color,l)).join("");
+  const tri=(cx,yb,yt)=>`M${N(cx-ph*1.2)},${N(yb)}L${N(cx+ph*1.2)},${N(yb)}L${N(cx)},${N(yt)}Z`;
+  const ring=(x,y,w,h,ro,t)=>rr(x,y,w,h,ro)+rr(x+t,y+t,w-2*t,h-2*t,Math.max(0,ro-t));
+  let TW,TH,qx,qy,pre="",post="";
+  const P=(d,fill,eo)=>`<path d="${d}" fill="${fill}"${eo?' fill-rule="evenodd"':""}/>`;
+  const win=(x,y,rad)=>bg==="none"?"":P(rr(x,y,W,H,rad),bg);
+  if(kind==="bar"||kind==="top"){
+    const top=kind==="top";TW=W+2*b;TH=b+H+ht;qx=b;qy=top?ht:b;
+    pre=P(rr(0,0,TW,TH,r),F)+win(qx,qy,ri);
+    post=label(TW/2,top?ht/2+b*.25:b+H+ht/2-b*.25,tc);
+  }else if(kind==="bubble"){
+    const top=ht+ph+g;TW=W+2*b;TH=top+H+2*b;qx=b;qy=top+b;
+    pre=P(rr(0,0,TW,ht,r)+tri(TW/2,ht-.05,ht+ph),F)+P(ring(0,top,TW,H+2*b,r,b),F,true)+win(qx,qy,ri);
+    post=label(TW/2,ht/2,tc);
+  }else if(kind==="pointer"){
+    const y0=H+2*b+g;TW=W+2*b;TH=y0+ph+ht;qx=b;qy=b;
+    pre=P(ring(0,0,TW,H+2*b,r,b),F,true)+win(b,b,ri)+P(rr(0,y0+ph,TW,ht,hb/2)+tri(TW/2,y0+ph+.05,y0),F);
+    post=label(TW/2,y0+ph+ht/2,tc);
+  }else if(kind==="caption"){
+    const t=Math.max(.6,b*.45),ro=r*.6,th=tb?ht:0;TW=W+2*t;TH=H+2*t+th;qx=t;qy=t;
+    pre=(bg==="none"?"":P(rr(0,0,TW,TH,ro),bg))+P(ring(0,0,TW,H+2*t,ro,t),F,true);
+    post=label(TW/2,H+2*t+ht/2,F);
+  }else{ // brackets
+    const off=b+R*.04,arm=R*.22,th=tb?ht:0;TW=W+2*off;const BH=H+2*off;TH=BH+th;qx=off;qy=off;
+    const c=(x,y,sx,sy)=>rr(sx>0?x:x-arm,sy>0?y:y-b,arm,b,0)+rr(sx>0?x:x-b,sy>0?y:y-arm,b,arm,0);
+    pre=(bg==="none"?"":P(rr(0,0,TW,TH,0),bg))+P(c(0,0,1,1)+c(TW,0,-1,1)+c(0,BH,1,-1)+c(TW,BH,-1,-1),F);
+    post=label(TW/2,BH+ht/2,F);
+  }
+  const inner=svg.replace(/^<svg /,`<svg x="${N(qx)}" y="${N(qy)}" width="${N(W)}" height="${N(H)}" `);
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N(TW)} ${N(TH)}">${pre}${inner}${post}</svg>`,W:N(TW),H:N(TH),framed:true};
+}
+
+/* ---------- built-in center logos (drawn as vectors, 100x100 box) ---------- */
+const LOGOS=[{id:"none",name:"ไม่มี"},{id:"scanme",name:"SCAN ME"},{id:"globe",name:"เว็บไซต์"},{id:"wifi",name:"Wi‑Fi"},{id:"upload",name:"อัปโหลดรูป"}];
+function logoVector(kind,color){
+  const w=100,x=0,y=0;
+  if(kind==="scanme"){
+    const sw=w*.07,q=sw/2,X=x+q,Y=y+q,W=w-sw,a=W*.24;
+    const p=`M${X},${Y+a}V${Y}H${X+a}M${X+W-a},${Y}H${X+W}V${Y+a}M${X+W},${Y+W-a}V${Y+W}H${X+W-a}M${X+a},${Y+W}H${X}V${Y+W-a}`;
+    return `<path d="${p}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="square"/>`+svgText(50,36,20,700,color,"SCAN")+svgText(50,66,34,600,color,"ME");
+  }
+  if(kind==="globe"){
+    const cx=50,cy=50,R=42,dy=R*.48,hx=Math.sqrt(R*R-dy*dy),el=(rx,ry)=>`M${N(cx-rx)},${cy}A${N(rx)},${N(ry)} 0 1 0 ${N(cx+rx)},${cy}A${N(rx)},${N(ry)} 0 1 0 ${N(cx-rx)},${cy}Z`;
+    return `<path d="${el(R,R)+el(R*.42,R)}M${N(cx-R)},${cy}H${N(cx+R)}M${N(cx-hx)},${N(cy-dy)}H${N(cx+hx)}M${N(cx-hx)},${N(cy+dy)}H${N(cx+hx)}" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="round"/>`;
+  }
+  if(kind==="wifi"){
+    const cx=50,cy=80;
+    const p=[20,38,56].map(R=>{const k=R*Math.SQRT1_2;return `M${N(cx-k)},${N(cy-k)}A${R},${R} 0 0 1 ${N(cx+k)},${N(cy-k)}`;}).join("");
+    return `<path d="${p}" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"/><circle cx="${cx}" cy="${cy-2}" r="7.5" fill="${color}"/>`;
+  }
+  return "";
+}
 
 /* ---------- color helpers ---------- */
 function lum(hex){const n=parseInt(hex.slice(1),16);const c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2];}
@@ -776,9 +904,9 @@ function render1D(t,pop){
   let m;
   try{m=encode1D(t,p.text);}
   catch(e){art.className="art";art.innerHTML='<p class="err">สร้างบาร์โค้ดจากข้อมูลนี้ไม่ได้</p>';setVerdict("bad","สร้างบาร์โค้ดไม่ได้",String(e.message||e).replace(/^bwipp\.\w+#\d+:\s*/,""));$("#meta").textContent="";cur=null;return;}
-  const out=buildSVG1D(m,S,t,p.text);
+  const o1=buildSVG1D(m,S,t,p.text),out=frameWrap(o1.svg,o1.W,o1.H,S,S.frameText);
   art.className="art d1";
-  art.innerHTML=out.svg+`<span class="ruler x">${m.w} โมดูล</span>`;
+  art.innerHTML=out.svg+(out.framed?"":`<span class="ruler x">${m.w} โมดูล</span>`);
   if(pop){void art.offsetWidth;art.classList.add("pop");}
   const parts=[`<span><b>${t.name}</b></span>`,`<span>กว้าง <b>${m.w}</b> โมดูล</span>`,`<span><b>${p.text.length}</b> ตัวอักษร</span>`];
   if(p.check!=null)parts.push(`<span>ตัวเลขตรวจสอบ <b>${p.check}</b>${p.auto?" (คำนวณให้)":""}</span>`);
@@ -810,9 +938,9 @@ function render(pop){
     art.innerHTML=`<p class="err">${why}</p>`;art.className="art";
     setVerdict("bad","สร้างโค้ดไม่ได้",msg.replace(/^bwipp\.\w+#\d+:\s*/,""));$("#meta").textContent="";cur=null;return;
   }
-  const svg=buildSVG(m,S,logo,t);
+  const fr=frameWrap(buildSVG(m,S,logo,t),m.w+2*S.quiet,m.h+2*S.quiet,S,S.frameText),svg=fr.svg;
   art.className="art"+(m.w/m.h>1.6?" wide":"");
-  art.innerHTML=svg+`<span class="ruler x">${m.w} โมดูล</span><span class="ruler y">${m.h}</span>`;
+  art.innerHTML=svg+(fr.framed?"":`<span class="ruler x">${m.w} โมดูล</span><span class="ruler y">${m.h}</span>`);
   if(pop){void art.offsetWidth;art.classList.add("pop");}
   // meta line
   const parts=[`<span><b>${t.name}</b></span>`,`<span>${m.w}×${m.h}</span>`];
@@ -821,7 +949,7 @@ function render(pop){
   if(t.ecc)parts.push(`<span>ECC <b>${ecc}</b>${forcedH?" (โลโก้)":""}</span>`);
   parts.push(`<span><b>${bytes}</b> ไบต์</span>`);
   $("#meta").innerHTML=parts.join("");
-  cur={m,t,svg,text,W:m.w+2*S.quiet,H:m.h+2*S.quiet};
+  cur={m,t,svg,text,W:fr.W,H:fr.H};
   verify(cur);
 }
 
@@ -850,8 +978,9 @@ function zxDecode(canvas,formats){
   if(formats)hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,formats.map(f=>Z.BarcodeFormat[f]));
   const reader=new Z.MultiFormatReader();reader.setHints(hints);
   const src=new Z.HTMLCanvasElementLuminanceSource(canvas);
-  try{return reader.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)));}
-  catch(e){try{return reader.decode(new Z.BinaryBitmap(new Z.GlobalHistogramBinarizer(src)));}catch(e2){}}
+  // decodeWithState keeps the hints; decode() would reset them and read any format
+  try{return reader.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(src)));}
+  catch(e){try{return reader.decodeWithState(new Z.BinaryBitmap(new Z.GlobalHistogramBinarizer(src)));}catch(e2){}}
   // ZXing's combined reader skips Codabar, so try that reader directly
   if(!formats||formats.includes("CODABAR")){try{return new Z.CodaBarReader().decode(new Z.BinaryBitmap(new Z.HybridBinarizer(src)),hints);}catch(e3){}}
   return null;
@@ -920,13 +1049,32 @@ $("#copySvg").onclick=()=>{
 };
 
 /* ---------- logo ---------- */
+let upLogo=null; // uploaded image as data URL (kept for this visit only)
+function setLogo(kind){
+  S.logoKind=kind;
+  logo=kind==="upload"?(upLogo?{url:upLogo}:null):kind!=="none"?{vec:kind}:null;
+  $("#logoDrop").hidden=kind!=="upload";
+  $("#logoNote").hidden=!logo;
+  persist();
+}
+function buildLogos(){chipGroup($("#logos"),"logo",LOGOS,S.logoKind||"none",v=>{if(v==="upload"&&!upLogo)$("#logoFile").click();setLogo(v);syncControls();update(true);});}
 $("#logoFile").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   const rd=new FileReader();
-  rd.onload=()=>{logo={url:rd.result};$("#logoPrev").src=rd.result;$("#logoPrev").hidden=false;$("#logoClear").hidden=false;$("#logoHint").textContent=f.name+" · ECC ถูกตั้งเป็น H";syncControls();update(true);};
+  rd.onload=()=>{upLogo=rd.result;$("#logoPrev").src=rd.result;$("#logoPrev").hidden=false;$("#logoClear").hidden=false;$("#logoHint").textContent=f.name;setLogo("upload");buildLogos();syncControls();update(true);};
   rd.readAsDataURL(f);e.target.value="";
 };
-$("#logoClear").onclick=()=>{logo=null;$("#logoPrev").hidden=true;$("#logoClear").hidden=true;$("#logoHint").textContent="PNG, JPG หรือ SVG · ระบบจะตั้ง ECC เป็น H ให้อัตโนมัติ";syncControls();update();};
+$("#logoClear").onclick=()=>{upLogo=null;$("#logoPrev").hidden=true;$("#logoClear").hidden=true;$("#logoHint").textContent="เลือกรูป PNG, JPG หรือ SVG";setLogo("none");buildLogos();syncControls();update();};
+
+/* ---------- frame ---------- */
+function buildFrames(){chipGroup($("#frames"),"frame",FRAMES,S.frame,v=>{S.frame=v;syncFrame();update(true);});}
+function syncFrame(){
+  $("#frameOpts").hidden=S.frame==="none";
+  if(document.activeElement!==$("#frameText"))$("#frameText").value=S.frameText;
+  $("#c-frame").value=S.frameColor;$("#v-frame").textContent=S.frameColor.toUpperCase();
+}
+$("#frameText").oninput=e=>{S.frameText=e.target.value;update();};
+$("#c-frame").oninput=e=>{S.frameColor=e.target.value;$("#v-frame").textContent=S.frameColor.toUpperCase();update();};
 
 /* ---------- color + misc inputs ---------- */
 for(const k of ["fg","fg2","bg"])$("#c-"+k).oninput=e=>{S[k]=e.target.value;$("#v-"+k).textContent=S[k].toUpperCase();if(k==="fg"&&S.eyeSame){$("#c-eye").value=S.fg;$("#v-eye").textContent=S.fg.toUpperCase();}update();};
@@ -980,7 +1128,7 @@ const SHEETS=[
   {id:"custom",name:"กำหนดเอง"}
 ];
 const BMAX=1000;
-const BDEF={text:"",sheet:"a4-3x8",custom:{cols:3,rows:8,w:70,h:37,mt:0.5,ml:0,gx:0,gy:0},start:1,copies:1,cap:true,guide:true};
+const BDEF={mode:"code",qrTpl:"{part}|{qty}|{loc}",whBar:true,text:"",sheet:"a4-3x8",custom:{cols:3,rows:8,w:70,h:37,mt:0.5,ml:0,gx:0,gy:0},start:1,copies:1,cap:true,guide:true};
 S.batch=Object.assign({},BDEF,S.batch||{});S.batch.custom=Object.assign({},BDEF.custom,S.batch.custom||{});
 let bItems=[],bTimer=null,bBusy=false;
 
@@ -993,23 +1141,65 @@ function bParse(){
     const tab=ln.indexOf("\t");
     if(tab>=0){code=ln.slice(0,tab);label=ln.slice(tab+1).split("\t")[0];}
     else if(/\.csv$/i.test(S.batch.src||"")&&ln.includes(",")){const c=csvRow(ln);code=c[0];label=c[1]||"";}
-    out.push({line:i+1,raw:code.trim(),label:label.trim()});
+    const cols=(tab>=0?ln.split("\t"):[code]).map(v=>v.trim());
+    out.push({line:i+1,raw:code.trim(),label:label.trim(),cols});
   }
   return out;
 }
 function csvRow(ln){const r=[];let cur="",q=false;for(let i=0;i<ln.length;i++){const ch=ln[i];if(q){if(ch==='"'){if(ln[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else if(ch==='"')q=true;else if(ch===","){r.push(cur);cur="";}else cur+=ch;}r.push(cur);return r;}
 
+/* warehouse label: Part No., name, qty and location, with a QR (and Code 128 of the part) — drawn in mm */
+const WHST={shape:"square",eye:"square",grad:"none",fg:"#000000",bg:"#ffffff",eyeSame:true,transparent:false,quiet:2,q1:10,h1:40,hrt:false,frame:"none"};
+function whPayload(tpl,f){return String(tpl||"{part}").replace(/\{(part|name|qty|loc)\}/g,(_,k)=>f[k]||"");}
+function whLabel(it,sp){
+  const [part="",name="",qty="",loc=""]=it.cols,f={part,name,qty,loc};
+  if(!part)return Object.assign(it,{err:"ไม่มี Part No. (คอลัมน์แรก)"});
+  const w=sp.w,h=sp.h,p=Math.max(1.5,Math.min(w,h)*.06);
+  const payload=whPayload(S.batch.qrTpl,f);
+  const qm=encodeRaw("qrcode",payload,{ecc:"M"}),qW=qm.w+2*WHST.quiet;
+  const qs=Math.min(h-2*p,w*.4),qx=w-p-qs,qy=(h-qs)/2;
+  const lx=p,lw=qx-p*1.6;
+  let body="",narrow=false;
+  let bh=0;
+  if(S.batch.whBar){
+    const t128=TYPES.find(x=>x.id==="code128"),pr=d1Prep(t128,part);
+    if(!pr.text)return Object.assign(it,{err:"Part No. ใช้ทำ Code 128 ไม่ได้ (รับเฉพาะภาษาอังกฤษ ตัวเลข สัญลักษณ์) ปิดบาร์โค้ด Code 128 ถ้าต้องการใช้แค่ QR"});
+    const bm=encode1D(t128,pr.text),bo=buildSVG1D(bm,WHST,t128,pr.text);
+    bh=Math.max(5,(h-2*p)*.3);
+    narrow=lw/bo.W<.19;
+    body+=bo.svg.replace(/^<svg /,`<svg x="${N(lx)}" y="${N(h-p-bh)}" width="${N(lw)}" height="${N(bh)}" preserveAspectRatio="none" `);
+  }
+  // text block: Part No. large, then name, then quantity and location
+  const areaH=h-2*p-(bh?bh+p*.6:0);
+  const meta=[qty&&["QTY ",qty],loc&&["LOC ",loc]].filter(Boolean);
+  const metaStr=meta.map(m=>m[0]+m[1]).join("   ");
+  const tw=lw*.9; // room for a wider fallback font in exported PNGs
+  let s1=fitOne(part,tw,areaH*.4,700),s2=name?fitOne(name,tw,areaH*.22,500):0,s3=metaStr?fitOne(metaStr,tw,areaH*.22,700):0;
+  const need=s1*1.15+s2*1.3+s3*1.3,k=need>areaH?areaH/need:1;
+  s1*=k;s2*=k;s3*=k;
+  let y=p+s1*.6;
+  body+=svgText(lx,y,s1,700,"#000",part,"start");
+  y+=s1*.55;
+  if(s2){y+=s2*.7;body+=svgText(lx,y,s2,500,"#333",name,"start");y+=s2*.6;}
+  if(s3){y+=s3*.7;body+=`<text x="${N(lx)}" y="${N(y)}" dominant-baseline="central" font-family="${TXT_FONT_SVG}" font-size="${N(s3)}" fill="#000">`+meta.map((m,i)=>`<tspan font-weight="500" fill="#555"${i?' dx="'+N(s3*1.2)+'"':""}>${esc(m[0])}</tspan><tspan font-weight="700">${esc(m[1])}</tspan>`).join("")+`</text>`;}
+  body+=buildSVG(qm,WHST,null,TYPES[0]).replace(/^<svg /,`<svg x="${N(qx)}" y="${N(qy)}" width="${N(qs)}" height="${N(qs)}" `);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N(w)} ${N(h)}"><rect width="${N(w)}" height="${N(h)}" fill="#fff"/>${body}</svg>`;
+  return Object.assign(it,{t:TYPES[0],wh:true,text:payload,part,svg,W:w,H:h,narrow,qrMod:qs/qW,err:null});
+}
+
 function bBuild(it){
+  if(S.batch.mode==="wh"){try{return whLabel(it,sheetSpec());}catch(e){return Object.assign(it,{err:String(e.message||e).replace(/^bwipp\.\w+#\d+:\s*/,"")||"สร้างไม่ได้"});}}
   const t=T();
   try{
     if(t.d1){
       const p=d1Prep(t,it.raw);
       if(!p.text)return Object.assign(it,{err:p.err||"ว่าง"});
-      const m=encode1D(t,p.text),o=buildSVG1D(m,S,t,p.text);
-      return Object.assign(it,{t,text:p.text,svg:o.svg,W:o.W,H:o.H,err:null});
+      const m=encode1D(t,p.text),o1=buildSVG1D(m,S,t,p.text),o=frameWrap(o1.svg,o1.W,o1.H,S,it.label||S.frameText);
+      return Object.assign(it,{t,text:p.text,svg:o.svg,W:o.W,H:o.H,framed:o.framed,err:null});
     }
     const m=encodeRaw(t.id,it.raw,{ecc:logo&&t.logo?"H":S.ecc});
-    return Object.assign(it,{t,text:it.raw,svg:buildSVG(m,S,logo,t),W:m.w+2*S.quiet,H:m.h+2*S.quiet,err:null});
+    const o=frameWrap(buildSVG(m,S,logo,t),m.w+2*S.quiet,m.h+2*S.quiet,S,it.label||S.frameText);
+    return Object.assign(it,{t,text:it.raw,svg:o.svg,W:o.W,H:o.H,framed:o.framed,err:null});
   }catch(e){
     return Object.assign(it,{err:String(e.message||e).replace(/^bwipp\.\w+#\d+:\s*/,"")||"สร้างไม่ได้"});
   }
@@ -1017,12 +1207,16 @@ function bBuild(it){
 
 function bRefresh(){
   const t=T();
-  $("#bType").textContent=t.name+" · สไตล์ปัจจุบัน";
+  const wh=S.batch.mode==="wh";
+  $("#bType").textContent=wh?"ฉลากคลังสินค้า":t.name+" · สไตล์ปัจจุบัน";
+  $("#bHint").textContent=wh?"คัดลอก 4 คอลัมน์จาก Excel ตามลำดับ: Part No., ชื่อชิ้นส่วน, จำนวน, Location (ใส่แค่ Part No. ก็ได้) ขนาดฉลากปรับตามแบบกระดาษที่เลือกด้านขวา":"วางข้อมูลบรรทัดละ 1 โค้ด หรือคัดลอก 2 คอลัมน์จาก Excel (คอลัมน์แรก = ข้อมูลในโค้ด, คอลัมน์ที่สอง = ข้อความใต้ป้ายหรือบนกรอบ) ใช้ชนิดโค้ดและสไตล์เดียวกับด้านบน";
+  $("#bWh").hidden=!wh;$("#bCapWrap").hidden=wh;
+  $("#bText").placeholder=wh?"06455-KVB-900\tPAD SET, FR\t20 PCS\tA-01-03":"PART-0001\tBracket L\nPART-0002\tBracket R\nPART-0003";
   bItems=bParse().map(bBuild);
   const ok=bItems.filter(x=>!x.err),bad=bItems.filter(x=>x.err);
   const total=String(S.batch.text||"").split("\n").filter(l=>l.trim()).length;
   $("#bStat").innerHTML=bItems.length?
-    `<span><b>${bItems.length}</b> รายการ</span><span class="ok">สร้างได้ <b>${ok.length}</b></span>`+(bad.length?`<span class="bad">มีปัญหา <b>${bad.length}</b></span>`:"")+(total>BMAX?`<span class="bad">ใช้ได้สูงสุด ${BMAX} รายการ</span>`:""):
+    `<span><b>${bItems.length}</b> รายการ</span><span class="ok">สร้างได้ <b>${ok.length}</b></span>`+(bad.length?`<span class="bad">มีปัญหา <b>${bad.length}</b></span>`:"")+(total>BMAX?`<span class="bad">ใช้ได้สูงสุด ${BMAX} รายการ</span>`:"")+(ok.some(x=>x.narrow)?`<span class="bad">บาร์โค้ด ${ok.filter(x=>x.narrow).length} รายการแท่งเล็กกว่า 0.19 มม. อาจสแกนยาก ลองใช้ดวงที่กว้างขึ้นหรือ Part No. ที่สั้นลง</span>`:""):
     `<span>ยังไม่มีข้อมูล</span>`;
   const be=$("#bErr");
   be.hidden=!bad.length;
@@ -1052,8 +1246,8 @@ function sheetPages(guide){
   const html=pages.map(pg=>`<div class="pg">`+pg.map(({slot,x})=>{
     const c=slot%sp.cols,r=Math.floor(slot/sp.cols);
     const L=sp.ml+c*(sp.w+sp.gx),Tp=sp.mt+r*(sp.h+sp.gy);
-    const cap=S.batch.cap?(x.label||(x.t.d1&&S.hrt?"":x.text)):"";
-    return `<div class="lbl${guide&&S.batch.guide?" guide":""}" style="left:${N(L)}mm;top:${N(Tp)}mm;width:${N(sp.w)}mm;height:${N(sp.h)}mm"><div class="cd">${own(x.svg)}</div>${cap?`<div class="cap">${esc(cap)}</div>`:""}</div>`;
+    const cap=S.batch.cap&&!x.framed&&!x.wh?(x.label||(x.t.d1&&S.hrt?"":x.text)):"";
+    return `<div class="lbl${x.wh?" wh":""}${guide&&S.batch.guide?" guide":""}" style="left:${N(L)}mm;top:${N(Tp)}mm;width:${N(sp.w)}mm;height:${N(sp.h)}mm"><div class="cd">${own(x.svg)}</div>${cap?`<div class="cap">${esc(cap)}</div>`:""}</div>`;
   }).join("")+(guide&&S.batch.guide?bEmptyGuides(sp,pg):"")+`</div>`);
   return{html,count:pages.length,labels:list.length};
 }
@@ -1090,7 +1284,7 @@ function bSetBusy(on,frac){
   ["#bZipPng","#bZipSvg","#bCheck","#bPrint"].forEach(id=>$(id).disabled=on||!bItems.some(x=>!x.err));
 }
 function bName(x,i,ext,used){
-  let base=String(x.text||x.raw).replace(/[\\/:*?"<>|\s]+/g,"_").replace(/^\.+/,"").slice(0,60)||"code";
+  let base=String(x.wh?x.raw:(x.text||x.raw)).replace(/[\\/:*?"<>|\s]+/g,"_").replace(/^\.+/,"").slice(0,60)||"code";
   let n=String(i+1).padStart(String(bItems.length).length,"0")+"_"+base;
   while(used.has(n+"."+ext))n+="_";used.add(n+"."+ext);return n+"."+ext;
 }
@@ -1122,6 +1316,13 @@ async function bZip(kind){
   bSetBusy(false);
 }
 function scanOne(x){
+  if(x.wh)return svgToCanvas(sized(x.svg,x.W,x.H,1200),x.W,x.H,1200,true).then(c=>{
+    const q=zxDecode(c,["QR_CODE"]);if(!q)return false;
+    let got=q.getText();for(let i=0;i<3&&got!==x.text;i++){const g=reUtf8(got);if(g==null)break;got=g;}
+    if(got!==x.text)return false;
+    if(!S.batch.whBar)return true;
+    const b=zxDecode(c,["CODE_128"]);return !!b&&b.getText()===x.part;
+  }).catch(()=>false);
   return svgToCanvas(sized(x.svg,x.W,x.H,900),x.W,x.H,900,true).then(c=>{
     const r=zxDecode(c,[x.t.zx]);if(!r)return false;
     let got=r.getText();
@@ -1134,7 +1335,7 @@ function scanOne(x){
 async function bCheckAll(){
   const ok=bItems.filter(x=>!x.err);if(!ok.length||bBusy)return;
   const t=T();
-  if(!t.zx||!window.ZXing){toast(`ไม่มีตัวตรวจสแกนสำหรับ ${t.name} ในเบราว์เซอร์`);return;}
+  if((S.batch.mode!=="wh"&&!t.zx)||!window.ZXing){toast(`ไม่มีตัวตรวจสแกนสำหรับ ${t.name} ในเบราว์เซอร์`);return;}
   bSetBusy(true,0);const fail=[];
   for(let i=0;i<ok.length;i++){
     if(!(await scanOne(ok[i])))fail.push(ok[i]);
@@ -1162,12 +1363,13 @@ $("#bFile").onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   const rd=new FileReader();
   rd.onload=()=>{let t=String(rd.result).replace(/^﻿/,"");S.batch.src=f.name;
-    if(/\.csv$/i.test(f.name))t=t.replace(/\r/g,"").split("\n").map(l=>{if(!l.trim())return"";const c=csvRow(l);return c[0]+(c[1]?"\t"+c[1]:"");}).join("\n");
+    if(/\.csv$/i.test(f.name))t=t.replace(/\r/g,"").split("\n").map(l=>{if(!l.trim())return"";return csvRow(l).join("\t").replace(/\t+$/,"");}).join("\n");
     S.batch.text=t;$("#bText").value=t;persist();bRefresh();toast("เปิด "+f.name+" แล้ว");};
   rd.readAsText(f);e.target.value="";
 };
 $("#bSample").onclick=()=>{
   const t=T();let s;
+  if(S.batch.mode==="wh"){s=["06455-KVB-900\tPAD SET, FR\t20 PCS\tA-01-03","17210-K0J-N00\tELEMENT, AIR CLEANER\t12 PCS\tA-02-11","31500-KZR-602\tBATTERY 12V\t4 PCS\tB-05-01","90304-GN5-003\tNUT, LOCK 10MM\t200 PCS\tC-12-07","35010-K97-T00\tSWITCH ASSY\t8 PCS\tB-01-04","44650-K2F-N00\tWHEEL SUB-ASSY, FR\t2 PCS\tD-03-02"].join("\n");S.batch.text=s;$("#bText").value=s;persist();bRefresh();return;}
   if(t.d1&&t.d1.gtin){const base=t.d1.def;s=[0,1,2,3,4,5].map(i=>{const v=String(+base.slice(-3)+i).padStart(3,"0");return base.slice(0,-3)+v+"\tสินค้า "+(i+1);}).join("\n");}
   else if(t.id==="codabar")s=["40156\tเล่ม 1","40157\tเล่ม 2","40158\tเล่ม 3"].join("\n");
   else s=["PART-0001\tBracket L","PART-0002\tBracket R","PART-0003\tBolt M8","PART-0004\tWasher 8mm","PART-0005\tNut M8","PART-0006\tClip"].join("\n");
@@ -1177,8 +1379,13 @@ $("#bClear").onclick=()=>{S.batch.text="";$("#bText").value="";persist();bRefres
 $("#bSheet").onchange=e=>{
   const v=e.target.value;
   if(v==="custom"&&S.batch.sheet!=="custom"){const cur=SHEETS.find(x=>x.id===S.batch.sheet);if(cur)S.batch.custom={cols:cur.cols,rows:cur.rows,w:cur.w,h:cur.h,mt:cur.mt,ml:cur.ml,gx:cur.gx,gy:cur.gy};}
-  S.batch.sheet=v;persist();bSheetRender();};
-$("#bCustom").oninput=e=>{const k=e.target.dataset.lc;if(!k)return;S.batch.custom[k]=e.target.value;persist();bSheetRender();};
+  S.batch.sheet=v;persist();bSheetChanged();};
+$("#bCustom").oninput=e=>{const k=e.target.dataset.lc;if(!k)return;S.batch.custom[k]=e.target.value;persist();bSheetChanged();};
+function bSheetChanged(){if(S.batch.mode==="wh")bSchedule();else bSheetRender();}
+chipGroup($("#bModes"),"bmode",[{id:"code",name:"โค้ดตามที่ตั้งไว้ด้านบน"},{id:"wh",name:"ฉลากคลังสินค้า"}],S.batch.mode,v=>{S.batch.mode=v;persist();bRefresh();});
+$("#bQrTpl").value=S.batch.qrTpl;$("#bWhBar").checked=S.batch.whBar;
+$("#bQrTpl").oninput=e=>{S.batch.qrTpl=e.target.value;persist();bSchedule();};
+$("#bWhBar").onchange=e=>{S.batch.whBar=e.target.checked;persist();bRefresh();};
 $("#bStart").oninput=e=>{S.batch.start=e.target.value;persist();bSheetRender();};
 $("#bCopies").oninput=e=>{S.batch.copies=e.target.value;persist();bSheetRender();};
 $("#bCap").onchange=e=>{S.batch.cap=e.target.checked;persist();bSheetRender();};
@@ -1195,9 +1402,11 @@ let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("sh
 function boot(){
   if(!window.bwipjs){$("#art").innerHTML='<p class="err">โหลดตัวเข้ารหัสไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p>';return;}
   try{SAMPLE=encodeRaw("qrcode","MODUL",{ecc:"L"});}catch(e){}
-  buildTypes();buildTpls();buildFields();if(SAMPLE)buildLooks();syncControls();applyStage();render(true);bRefresh();
+  buildTypes();buildTpls();buildFields();buildLogos();buildFrames();syncFrame();setLogo(S.logoKind||"none");if(SAMPLE)buildLooks();syncControls();applyStage();render(true);bRefresh();
 }
 boot();
+// text on frames is measured with the web font, so measure again once it has loaded
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(window.bwipjs){render();bRefresh();}});
 })();
 </script>
 
